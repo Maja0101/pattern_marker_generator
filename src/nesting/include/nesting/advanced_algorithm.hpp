@@ -2,7 +2,9 @@
 
 #include <vector>
 #include <algorithm>
+#include <cstdint>
 #include <random>
+#include <string_view>
 
 #include "nesting/algorithm_base.hpp"
 
@@ -27,6 +29,10 @@ namespace pmg::nesting {
 class AdvancedAlgorithm : public AlgorithmBase {
 private:
     int m_svgExport;
+    uint64_t m_queueEvaluationCount{0};
+    uint64_t m_queueSnapshotCount{0};
+    int64_t m_queueRunTimestamp{0};
+    bool m_queueOutputFailed{false};
 
     std::mt19937 m_rng;
     std::uniform_real_distribution<double> m_probDist;
@@ -36,6 +42,7 @@ private:
                                     pattern::NestingScore& best, std::vector<pattern::NestedItem>& bestItems);
     void applyMove(const utils::Move& m);
     void undoMove(const utils::Move& m);
+    void exportQueueSnapshot(std::string_view event, double score);
 
     pattern::NestingScore fullSearch();
     pattern::NestingScore checkOneOption();

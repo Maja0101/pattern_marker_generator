@@ -1,6 +1,11 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <filesystem>
+#include <format>
+#include <limits>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include <spdlog/spdlog.h>
@@ -12,10 +17,34 @@
 
 namespace pmg::nesting {
 
+void AdvancedAlgorithm::exportQueueSnapshot(std::string_view event, double score)
+{
+    if constexpr (config::EXPORT_QUEUE_SVGS) {
+        if (m_queueOutputFailed) return;
+        if (m_queueSnapshotCount == std::numeric_limits<uint64_t>::max()) {
+            m_queueOutputFailed = true;
+            return;
+        }
+        const auto filepath = std::format("queue_{:020}_{:020}_{}_eval_{:020}_score_{:.3f}.svg",
+                                          m_queueRunTimestamp, ++m_queueSnapshotCount,
+                                          event, m_queueEvaluationCount, score);
+        std::error_code error;
+        const bool alreadyExists = std::filesystem::exists(filepath, error);
+        if (error || alreadyExists) {
+            m_queueOutputFailed = true;
+            return;
+        }
+        if (!visualisation::SvgExporter::exportQueue(filepath, m_originalItems)) {
+            m_queueOutputFailed = true;
+        }
+    }
+}
+
 void AdvancedAlgorithm::evaluateDifferentRotations(std::vector<pattern::NestedItem> &items, size_t index,
                                                     pattern::NestingScore &best, std::vector<pattern::NestedItem> &bestItems)
 {
     if (index == items.size()) {
+        if constexpr (config::EXPORT_QUEUE_SVGS) ++m_queueEvaluationCount;
         pattern::NestingResult currentResult = runSingleBottomLeft(items);
 
         if (double currentScore = currentResult.wasSuccessful ? geometry::calculations::calculateNestingScore(currentResult.stats) : -1.0; currentScore > best.score) {
@@ -38,6 +67,9 @@ void AdvancedAlgorithm::evaluateDifferentRotations(std::vector<pattern::NestedIt
             best.result = std::move(currentResult);
             best.score = currentScore;
             bestItems = items;
+            if constexpr (config::EXPORT_QUEUE_SVGS) {
+                if (!items.empty()) exportQueueSnapshot("best", currentScore);
+            }
 
             if constexpr (config::DEVELOPMENT) {
                 visualisation::SvgExporter::exportLayout(
@@ -176,6 +208,7 @@ pattern::NestingScore AdvancedAlgorithm::evaluate()
 {
     constexpr double FAILED_SCORE = -100.0;
 
+    if constexpr (config::EXPORT_QUEUE_SVGS) ++m_queueEvaluationCount;
     pattern::NestingResult res = runSingleBottomLeft(m_originalItems);
 
     return pattern::NestingScore{
@@ -263,6 +296,7 @@ double AdvancedAlgorithm::setInitialTemp(const pattern::NestingScore &currentSco
 
         if (sampleScore.result.wasSuccessful && sampleScore.score > bestScore.score) {
             bestScore = sampleScore;
+            if constexpr (config::EXPORT_QUEUE_SVGS) exportQueueSnapshot("sample_best", sampleScore.score);
             
             if constexpr (config::DEVELOPMENT) {
                 visualisation::SvgExporter::exportLayout(
@@ -326,6 +360,9 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
 
     pattern::NestingScore currentScore = evaluate();
     pattern::NestingScore bestScore = currentScore;
+    if constexpr (config::EXPORT_QUEUE_SVGS) {
+        if (currentScore.result.wasSuccessful) exportQueueSnapshot("best", currentScore.score);
+    }
 
     if constexpr (config::DEVELOPMENT) {
         visualisation::SvgExporter::exportLayout(
@@ -352,9 +389,12 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
 
     int noImprovement = 0;
     const double initialTemp = temp;
+    size_t temperatureLevel = 0;
+    size_t worseSnapshots = 0;
 
     while (temp > TEMP_MIN && noImprovement < MAX_NO_IMPROVEMENT) {
         bool improved = false;
+        bool sampledWorse = false;
 
         double progress = std::clamp(1.0 - (temp / initialTemp), 0.0, 1.0);
         double currentBias = 1.8 - (0.8 * progress);
@@ -376,6 +416,7 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
                     if (currentScore.score > bestScore.score + MIN_MEANINGFUL_GAIN) improved = true;
 
                     bestScore = currentScore;
+                    if constexpr (config::EXPORT_QUEUE_SVGS) exportQueueSnapshot("best", currentScore.score);
 
                     if constexpr (config::DEBUG_MODE_DETAILED) {
                         SPDLOG_INFO(std::format("temp {} step {} delta {}", temp, step, deltaE));
@@ -398,6 +439,14 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
                     bestItems = m_originalItems;
                     resetAllPositions();
                 } else {
+                    if constexpr (config::EXPORT_QUEUE_SVGS) {
+                        if (currentScore.result.wasSuccessful && deltaE < 0.0 &&
+                            temperatureLevel % 5 == 0 && !sampledWorse && worseSnapshots < 20) {
+                            exportQueueSnapshot("accepted_worse", currentScore.score);
+                            sampledWorse = true;
+                            ++worseSnapshots;
+                        }
+                    }
                     resetAllPositions();
                 }
                 if (move.type == utils::MoveType::Flip && n > 1) {
@@ -411,6 +460,7 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
 
         noImprovement = improved ? 0 : (noImprovement + 1);
         temp *= ALPHA;
+        ++temperatureLevel;
     }
 
     if (bestScore.result.wasSuccessful) {
@@ -426,15 +476,25 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
 
 pattern::NestingResult AdvancedAlgorithm::runAlgorithm()
 {
+    if constexpr (config::EXPORT_QUEUE_SVGS) {
+        m_queueEvaluationCount = 0;
+        m_queueSnapshotCount = 0;
+        m_queueRunTimestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        m_queueOutputFailed = false;
+    }
     std::ranges::sort(m_originalItems, [](const pattern::NestedItem&a, const pattern::NestedItem& b) {
         return a.getVariant()->getGlobalId(false) < b.getVariant()->getGlobalId(false);
     });
 
-    if(geometry::calculations::numberOfOptionsWithinLimit(m_originalItems, 10000)) {
-        return fullSearch().result;
-    } 
-    
-    return simulatedAnnealing().result;
+    pattern::NestingScore best = geometry::calculations::numberOfOptionsWithinLimit(m_originalItems, 10000)
+        ? fullSearch() : simulatedAnnealing();
+    if constexpr (config::EXPORT_QUEUE_SVGS) {
+        if (best.result.wasSuccessful && !m_originalItems.empty()) {
+            exportQueueSnapshot("final", best.score);
+        }
+    }
+    return std::move(best.result);
 }
 
 AdvancedAlgorithm::AdvancedAlgorithm(int64_t width, int64_t length)
