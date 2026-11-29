@@ -32,7 +32,8 @@ private:
     std::uniform_real_distribution<double> m_probDist;
     std::uniform_int_distribution<size_t> m_idxDist;
 
-    void evaluateDifferentRotations(std::vector<pattern::NestedItem>& items, size_t index, pattern::NestingScore& best);
+    void evaluateDifferentRotations(std::vector<pattern::NestedItem>& items, size_t index,
+                                    pattern::NestingScore& best, std::vector<pattern::NestedItem>& bestItems);
     void applyMove(const utils::Move& m);
     void undoMove(const utils::Move& m);
 

@@ -12,7 +12,8 @@
 
 namespace pmg::nesting {
 
-void AdvancedAlgorithm::evaluateDifferentRotations(std::vector<pattern::NestedItem> &items, size_t index, pattern::NestingScore &best)
+void AdvancedAlgorithm::evaluateDifferentRotations(std::vector<pattern::NestedItem> &items, size_t index,
+                                                    pattern::NestingScore &best, std::vector<pattern::NestedItem> &bestItems)
 {
     if (index == items.size()) {
         pattern::NestingResult currentResult = runSingleBottomLeft(items);
@@ -36,6 +37,7 @@ void AdvancedAlgorithm::evaluateDifferentRotations(std::vector<pattern::NestedIt
 
             best.result = std::move(currentResult);
             best.score = currentScore;
+            bestItems = items;
 
             if constexpr (config::DEVELOPMENT) {
                 visualisation::SvgExporter::exportLayout(
@@ -55,11 +57,11 @@ void AdvancedAlgorithm::evaluateDifferentRotations(std::vector<pattern::NestedIt
         return;
     }
 
-    evaluateDifferentRotations(items, index + 1, best);
+    evaluateDifferentRotations(items, index + 1, best, bestItems);
 
     if (items[index].getVariant()->getIsTwoWay()) {
         items[index].flip180();
-        evaluateDifferentRotations(items, index + 1, best);
+        evaluateDifferentRotations(items, index + 1, best, bestItems);
         items[index].flip180();
     }
 }
@@ -102,17 +104,22 @@ void AdvancedAlgorithm::undoMove(const utils::Move &m)
 
 pattern::NestingScore AdvancedAlgorithm::fullSearch()
 {
-    pattern::NestingScore best;
+    pattern::NestingScore best{};
     best.score = -1.0;
+    std::vector<pattern::NestedItem> bestItems;
 
     if constexpr (config::DEVELOPMENT) SPDLOG_INFO("Running Full Search...");
     m_svgExport = 0;
 
     do {
-        evaluateDifferentRotations(m_originalItems, 0, best);
+        evaluateDifferentRotations(m_originalItems, 0, best, bestItems);
     } while (std::ranges::next_permutation(m_originalItems, [](const pattern::NestedItem& a, const pattern::NestedItem&b) {
         return a.getVariant()->getGlobalId(false) < b.getVariant()->getGlobalId(false);
     }).found);
+
+    if (best.result.wasSuccessful) {
+        m_originalItems = std::move(bestItems);
+    }
 
     if constexpr (config::DEBUG_MODE) {
         SPDLOG_INFO("Last Svg {}", m_svgExport);
@@ -267,8 +274,8 @@ double AdvancedAlgorithm::setInitialTemp(const pattern::NestingScore &currentSco
                 );
             }
 
-            resetAllPositions();
             bestItems = m_originalItems;
+            resetAllPositions();
         } else {
             resetAllPositions();
         }
@@ -330,8 +337,11 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
         );
     }
 
+    std::vector<pattern::NestedItem> bestItems;
+    if (bestScore.result.wasSuccessful) {
+        bestItems = m_originalItems;
+    }
     resetAllPositions();
-    std::vector<pattern::NestedItem> bestItems = m_originalItems;
 
     if constexpr (config::DEBUG_MODE_DETAILED) {
         SPDLOG_INFO(std::format("Initial score {}", bestScore.score));
@@ -385,8 +395,8 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
                         SPDLOG_INFO(std::format("Score improved to {} for last svg {}", bestScore.score, m_svgExport));
                     }
 
-                    resetAllPositions();
                     bestItems = m_originalItems;
+                    resetAllPositions();
                 } else {
                     resetAllPositions();
                 }
@@ -403,7 +413,9 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
         temp *= ALPHA;
     }
 
-    m_originalItems = std::move(bestItems);
+    if (bestScore.result.wasSuccessful) {
+        m_originalItems = std::move(bestItems);
+    }
 
     if constexpr (config::DEBUG_MODE) {
         SPDLOG_INFO("Last Svg {}", m_svgExport);

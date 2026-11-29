@@ -34,6 +34,7 @@ public:
 
     const std::unordered_map<int64_t, Clipper2Lib::Paths64>& getIFPCache() const { return m_ifpCache; };
     const std::unordered_map<pattern::NFPKey, Clipper2Lib::Paths64>& getNFPCache() const { return m_nfpCache; };
+    const std::vector<pattern::NestedItem>& getItemsQueue() const { return m_originalItems; };
 
     pattern::NestingResult execute(std::vector<pattern::PatternPiece>& patternPieces, timing::PhaseTimings* timings = nullptr);
 };

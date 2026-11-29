@@ -20,6 +20,10 @@ public:
                              const std::vector<pattern::NestedItem>& items,
                              int64_t includedSeamAllowance, 
                              int64_t includedCuttingAllowance); 
+
+    static bool exportFinalLayouts(const std::string& filepathPrefix,
+                                   const pattern::Fabric& fabric,
+                                   const std::vector<pattern::NestedItem>& items);
 };
 
 } // namespace pmg::visualisation

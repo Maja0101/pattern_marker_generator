@@ -1,5 +1,9 @@
+#include <array>
+#include <format>
 #include <fstream>
 #include <iomanip>
+#include <map>
+#include <span>
 #include <sstream>
 
 #include "pattern/svg_exporter.hpp"
@@ -8,24 +12,44 @@
 
 namespace pmg::visualisation {
 
-bool SvgExporter::exportLayout(const std::string& filepath, 
-                               const pattern::Fabric& fabric,
-                               const std::vector<pattern::NestedItem>& items,
-                               int64_t includedSeamAllowance, 
-                               int64_t includedCuttingAllowance)
+namespace {
+
+struct PieceColors {
+    std::string stroke;
+    std::string border;
+};
+
+constexpr const char* SHEET_BACKGROUND = "#FAF7F7";
+const PieceColors DEBUG_COLORS{"#D9D9D9", "#301560"};
+const std::array<PieceColors, 12> PALETTE{{
+    {"#DBD4FB", "#32266D"},
+    {"#EDC4E1", "#6D2658"},
+    {"#D3E6B0", "#21751A"},
+    {"#BFA5E3", "#44266D"},
+    {"#DFAAB7", "#6D2638"},
+    {"#AFD7AC", "#2A6D26"},
+    {"#CDA6DD", "#58266D"},
+    {"#D09AC7", "#6D2662"},
+    {"#CED39C", "#686D26"},
+    {"#AFBAE4", "#26356D"},
+    {"#CEA1A5", "#6D262C"},
+    {"#A0D4BC", "#266D4C"},
+}};
+
+bool renderLayout(const std::string& filepath,
+                  const pattern::Fabric& fabric,
+                  std::span<const pattern::NestedItem> items,
+                  int64_t includedSeamAllowance,
+                  int64_t includedCuttingAllowance,
+                  const std::map<int64_t, PieceColors>* colors)
 {
     std::ofstream out(filepath);
     if (!out.is_open()) {
         return false;
     }
 
-    const char* strokeColor = "#D9D9D9";
-    const char* backgroundColor = "#FAF7F7";
-    const char* borderColor = "#301560";
     const double BORDER_WIDTH = 1.0;
     const int SCALE_TO_MM = 1000;
-    const double GAP_WIDTH = static_cast<double>(includedCuttingAllowance) / SCALE_TO_MM;
-    const double STRIPE_WIDTH = static_cast<double>(includedSeamAllowance) / SCALE_TO_MM;
     const double WIDTH = static_cast<double>(fabric.getBoundingBox().Height()) / SCALE_TO_MM;
     const double HEIGHT = static_cast<double>(fabric.getBoundingBox().Width()) / SCALE_TO_MM;
 
@@ -46,7 +70,7 @@ bool SvgExporter::exportLayout(const std::string& filepath,
             out << " ";
         }
     }
-    out << "\" fill=\"" << backgroundColor << "\" stroke=\"#404040\" stroke-width=\"0.5\" />\n\n";
+    out << "\" fill=\"" << SHEET_BACKGROUND << "\" stroke=\"#404040\" stroke-width=\"0.5\" />\n\n";
     
     out << "  <!-- Placed Pieces -->\n";
     
@@ -56,6 +80,11 @@ bool SvgExporter::exportLayout(const std::string& filepath,
             const auto* variant = item.getVariant();
             if (!variant) continue;
 
+            const PieceColors& itemColors = colors ? colors->at(variant->getPieceId()) : DEBUG_COLORS;
+            const double GAP_WIDTH = static_cast<double>(
+                colors ? variant->getCuttingAllowance() : includedCuttingAllowance) / SCALE_TO_MM;
+            const double STRIPE_WIDTH = static_cast<double>(
+                colors ? variant->getSeamAllowance() : includedSeamAllowance) / SCALE_TO_MM;
             const auto POS = item.getPosition();
 
             // Change the coordinates of points for display
@@ -82,10 +111,10 @@ bool SvgExporter::exportLayout(const std::string& filepath,
 
             // Output polygon referencing the clipPath
             out << "  <g clip-path=\"url(#" << clipId << ")\">\n"
-            << "    <polygon points=\"" << POINTS << "\" fill=\"" << strokeColor << "\" fill-opacity=\"0.45\" />\n"
-            << "    <polygon points=\"" << POINTS << R"(" fill="none" stroke=")" << strokeColor << R"(" fill-opacity="0.45" stroke-width=")" << strokeStripe << "\" />\n"
-            << "    <polygon points=\"" << POINTS << R"(" fill="none" stroke=")" << backgroundColor << "\" stroke-width=\"" << strokeGap << "\" />\n"
-            << "    <polygon points=\"" << POINTS << R"(" fill="none" stroke=")" << borderColor << "\" stroke-width=\"" << strokeOuterBorder << "\" />\n"
+            << "    <polygon points=\"" << POINTS << "\" fill=\"" << itemColors.stroke << "\" fill-opacity=\"0.45\" />\n"
+            << "    <polygon points=\"" << POINTS << R"(" fill="none" stroke=")" << itemColors.stroke << R"(" fill-opacity="0.45" stroke-width=")" << strokeStripe << "\" />\n"
+            << "    <polygon points=\"" << POINTS << R"(" fill="none" stroke=")" << SHEET_BACKGROUND << "\" stroke-width=\"" << strokeGap << "\" />\n"
+            << "    <polygon points=\"" << POINTS << R"(" fill="none" stroke=")" << itemColors.border << "\" stroke-width=\"" << strokeOuterBorder << "\" />\n"
             << "  </g>\n";
         }
     }
@@ -94,6 +123,56 @@ bool SvgExporter::exportLayout(const std::string& filepath,
     out << "</svg>\n";
     out.close();
 
+    return !out.fail();
+}
+
+} // namespace
+
+bool SvgExporter::exportLayout(const std::string& filepath,
+                               const pattern::Fabric& fabric,
+                               const std::vector<pattern::NestedItem>& items,
+                               int64_t includedSeamAllowance,
+                               int64_t includedCuttingAllowance)
+{
+    return renderLayout(filepath, fabric, items, includedSeamAllowance, includedCuttingAllowance, nullptr);
+}
+
+bool SvgExporter::exportFinalLayouts(const std::string& filepathPrefix,
+                                     const pattern::Fabric& fabric,
+                                     const std::vector<pattern::NestedItem>& items)
+{
+    // All items must be placed. Additional colors are generated if the palette is too small.
+
+    std::map<int64_t, PieceColors> colors;
+    for (const auto& item : items) {
+        if (!item.isLocked() || !item.getVariant()) {
+            return false;
+        }
+        colors.emplace(item.getVariant()->getPieceId(), DEBUG_COLORS);
+    }
+
+    size_t index = 0;
+    for (auto& [id, color] : colors) {
+        if (index < PALETTE.size()) {
+            color = PALETTE[index];
+        } else {
+            const double hue = 360.0 * static_cast<double>(index - PALETTE.size()) /
+                               static_cast<double>(colors.size() - PALETTE.size());
+            color = {
+                std::format("hsl({:.12f}, 48%, 77%)", hue),
+                std::format("hsl({:.12f}, 48%, 29%)", hue)
+            };
+        }
+        ++index;
+    }
+
+    const std::span<const pattern::NestedItem> allItems(items);
+    for (size_t count = 1; count <= items.size(); ++count) {
+        const std::string filepath = std::format("{}_{}.svg", filepathPrefix, count);
+        if (!renderLayout(filepath, fabric, allItems.first(count), 0, 0, &colors)) {
+            return false;
+        }
+    }
     return true;
 }
 
