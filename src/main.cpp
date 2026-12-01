@@ -78,7 +78,7 @@ int main()
         // pattern::NestingResult result = alg.execute(piecesToCheck);
 
         // Verification of results for new version of advanced algorithm with complex pattern
-        // pattern::Fabric fabric(1400, 2500, true);
+        // pattern::Fabric fabric(1400, 3000, true);
         nesting::AdvancedAlgorithm alg(fabric);
         std::vector<pmg::pattern::PatternPiece> testPieces = samples::getTestPieces2();
         pattern::NestingResult result = alg.execute(testPieces);
@@ -109,7 +109,7 @@ int main()
         //     );
         // } 
 
-        if constexpr (config::DEBUG_MODE_DETAILED) visualisation::SvgExporter::exportFinalLayouts("layout", fabric, alg.getItemsQueue());
+        if constexpr (config::DEVELOPMENT) visualisation::SvgExporter::exportFinalLayouts("layout", fabric, alg.getItemsQueue());
 
     }
 

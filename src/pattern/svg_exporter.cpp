@@ -94,9 +94,13 @@ bool renderLayout(const std::string& filepath,
         return false;
     }
 
-    const int SCALE_TO_MM = 1000;
-    const double WIDTH = static_cast<double>(fabric.getBoundingBox().Height()) / SCALE_TO_MM;
-    const double HEIGHT = static_cast<double>(fabric.getBoundingBox().Width()) / SCALE_TO_MM;
+    constexpr double SCALE_TO_MM = 1000.0;
+    constexpr double SHEET_BORDER = 3.0;
+    const auto& bounds = fabric.getBoundingBox();
+    const double WIDTH = static_cast<double>(bounds.Height()) / SCALE_TO_MM + 2.0 * SHEET_BORDER;
+    const double HEIGHT = static_cast<double>(bounds.Width()) / SCALE_TO_MM + 2.0 * SHEET_BORDER;
+    const double VIEWBOX_X = static_cast<double>(bounds.top) / SCALE_TO_MM - SHEET_BORDER;
+    const double VIEWBOX_Y = static_cast<double>(bounds.left) / SCALE_TO_MM - SHEET_BORDER;
 
     out << std::fixed << std::setprecision(3);
 
@@ -104,7 +108,7 @@ bool renderLayout(const std::string& filepath,
     out << "<svg xmlns=\"http://www.w3.org/2000/svg\" "
         << "width=\"" << WIDTH << "mm\" "
         << "height=\"" << HEIGHT << "mm\" "
-        << "viewBox=\"0 0 " << WIDTH << " " << HEIGHT << "\">\n\n";
+        << "viewBox=\"" << VIEWBOX_X << " " << VIEWBOX_Y << " " << WIDTH << " " << HEIGHT << "\">\n\n";
 
     out << "  <!-- Sheet Frame -->\n";
     out << "  <g transform=\"rotate(90) scale(1, -1)\">\n";
@@ -115,7 +119,8 @@ bool renderLayout(const std::string& filepath,
             out << " ";
         }
     }
-    out << "\" fill=\"" << SHEET_BACKGROUND << "\" stroke=\"#404040\" stroke-width=\"0.5\" />\n\n";
+    out << "\" fill=\"" << SHEET_BACKGROUND << "\" stroke=\"#404040\" stroke-width=\""
+        << 2.0 * SHEET_BORDER << "\" stroke-linejoin=\"round\" paint-order=\"stroke fill\" />\n\n";
     
     out << "  <!-- Placed Pieces -->\n";
     
