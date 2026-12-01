@@ -24,19 +24,15 @@ struct PieceColors {
 
 constexpr const char* SHEET_BACKGROUND = "#FAF7F7";
 const PieceColors DEBUG_COLORS{"#D9D9D9", "#301560"};
-const std::array<PieceColors, 12> PALETTE{{
-    {"#DBD4FB", "#32266D"},
-    {"#EDC4E1", "#6D2658"},
-    {"#D3E6B0", "#21751A"},
-    {"#BFA5E3", "#44266D"},
-    {"#DFAAB7", "#6D2638"},
-    {"#AFD7AC", "#2A6D26"},
-    {"#CDA6DD", "#58266D"},
-    {"#D09AC7", "#6D2662"},
-    {"#CED39C", "#686D26"},
-    {"#AFBAE4", "#26356D"},
-    {"#CEA1A5", "#6D262C"},
-    {"#A0D4BC", "#266D4C"},
+const std::array<PieceColors, 8> PALETTE{{
+    {"#a7cef2", "#203447"},
+    {"#B6D482", "#1F611A"},
+    {"#edb1db", "#9E3873"},
+    {"#C7BAF8", "#5E2BAC"},
+    {"#e4b79d", "#714932"},
+    {"#f3dd7d", "#453907"},
+    {"#F0D3B8", "#833B29"},
+    {"#FF9797", "#8F0D0D"},
 }};
 
 std::map<int64_t, PieceColors> makeColors(const std::vector<pattern::NestedItem>& items)

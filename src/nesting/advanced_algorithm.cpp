@@ -440,11 +440,18 @@ pattern::NestingScore AdvancedAlgorithm::simulatedAnnealing()
                     resetAllPositions();
                 } else {
                     if constexpr (config::EXPORT_QUEUE_SVGS) {
-                        if (currentScore.result.wasSuccessful && deltaE < 0.0 &&
-                            temperatureLevel % 5 == 0 && !sampledWorse && worseSnapshots < 20) {
-                            exportQueueSnapshot("accepted_worse", currentScore.score);
-                            sampledWorse = true;
-                            ++worseSnapshots;
+                        if constexpr (config::EXPORT_ALL_ACCEPTED_QUEUES) {
+                            const auto event = !currentScore.result.wasSuccessful ? "accepted_failed" :
+                                deltaE < 0.0 ? "accepted_worse" :
+                                deltaE > 0.0 ? "accepted_better" : "accepted_equal";
+                            exportQueueSnapshot(event, currentScore.score);
+                        } else {
+                            if (currentScore.result.wasSuccessful && deltaE < 0.0 &&
+                                temperatureLevel % 5 == 0 && !sampledWorse && worseSnapshots < 20) {
+                                exportQueueSnapshot("accepted_worse", currentScore.score);
+                                sampledWorse = true;
+                                ++worseSnapshots;
+                            }
                         }
                     }
                     resetAllPositions();

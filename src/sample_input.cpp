@@ -476,10 +476,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints1 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(1, shape1, constraints1, 5, 20, false);
+    patternPieces.emplace_back(1, shape1, constraints1, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape2 = {
         {504640, 725920},
@@ -492,10 +493,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints2 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(2, shape2, constraints2, 5, 20, false);
+    patternPieces.emplace_back(2, shape2, constraints2, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape3 = {
         {648800, 441520},
@@ -510,10 +512,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints3 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(3, shape3, constraints3, 5, 20, false);
+    patternPieces.emplace_back(3, shape3, constraints3, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape4 = {
         {626800, 724880},
@@ -527,10 +530,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints4 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(4, shape4, constraints4, 5, 20, false);
+    patternPieces.emplace_back(4, shape4, constraints4, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape5 = {
         {357440, 582720},
@@ -547,10 +551,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints5 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(5, shape5, constraints5, 5, 20, false);
+    patternPieces.emplace_back(5, shape5, constraints5, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape6 = {
         {193280, 603760},
@@ -568,10 +573,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints6 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(6, shape6, constraints6, 5, 20, false);
+    patternPieces.emplace_back(6, shape6, constraints6, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape7 = {
         {66080, 694880},
@@ -585,10 +591,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints7 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(7, shape7, constraints7, 5, 20, false);
+    patternPieces.emplace_back(7, shape7, constraints7, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape8 = {
         {78080, 611760},
@@ -603,10 +610,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints8 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(8, shape8, constraints8, 5, 20, false);
+    patternPieces.emplace_back(8, shape8, constraints8, 5000, 20000, false);
 
     std::vector<geometry::Point64> shape9 = {
         {346400, 661840},
@@ -625,10 +633,11 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
     };
 
     std::vector<pattern::VariantConstraint> constraints9 = {
-        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = false }
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 0, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
     };
 
-    patternPieces.emplace_back(9, shape9, constraints9, 5, 20, false);
+    patternPieces.emplace_back(9, shape9, constraints9, 5000, 20000, false);
 
     return patternPieces;
 }
@@ -1059,6 +1068,182 @@ std::vector<pattern::PatternPiece> getTestPieces()
     suit.emplace_back(12525, shape55, constraints55, sa, ca, true);
 
     return suit;
+}
+
+std::vector<pattern::PatternPiece> getTestPieces2()
+{
+    std::vector<pattern::PatternPiece> patternPieces;
+    patternPieces.reserve(7);
+
+    int sa = 10000;
+    int ca = 5000;
+
+    std::vector<geometry::Point64> shape57 = {
+        {247659, 1209880},
+        {206893, 1178716},
+        {155944, 1164325},
+        {70839, 1165523},
+        {57048, 534947},
+        {193113, 525955},
+        {298011, 526561},
+        {421478, 554737},
+        {564736, 592497},
+        {407698, 958723},
+        {378925, 962924},
+        {357605, 983426},
+        {338647, 1021338},
+        {332169, 1067817},
+        {337563, 1121166},
+        {351354, 1160124}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints57 = {
+        { .rotationAngle = 1, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 1, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
+    };
+
+    patternPieces.emplace_back(57, shape57, constraints57, sa, ca, false);
+
+    std::vector<geometry::Point64> shape58 = {
+        {446654, 1470014},
+        {412486, 1363922},
+        {381319, 1222466},
+        {379521, 1136149},
+        {402899, 1025265},
+        {415487, 974312},
+        {966335, 1013270},
+        {965739, 1070820},
+        {977125, 1124761},
+        {1003493, 1176912},
+        {1045461, 1215278},
+        {983116, 1295590},
+        {939967, 1272813},
+        {897999, 1263820},
+        {862639, 1266823},
+        {830270, 1284808},
+        {818288, 1304583},
+        {817086, 1323766}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints58 = {
+        { .rotationAngle = 90-4, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 90-4, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
+    };
+
+    patternPieces.emplace_back(58, shape58, constraints58, sa, ca, false);
+
+    std::vector<geometry::Point64> shape59 = {
+        {602328, 902902},
+        {578527, 898792},
+        {585320, 591724},
+        {688214, 585294},
+        {699599, 619460},
+        {737364, 658433},
+        {778129, 683606},
+        {806317, 705610},
+        {825276, 736849},
+        {833271, 762720},
+        {825276, 789016},
+        {796893, 831780},
+        {749952, 852040},
+        {710996, 865824},
+        {684021, 885008},
+        {676828, 911970}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints59 = {
+        { .rotationAngle = 90-1, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 90-1, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
+    };
+
+    patternPieces.emplace_back(59, shape59, constraints59, sa, ca, false);
+
+    std::vector<geometry::Point64> shape60 = {
+        {27993, 490288},
+        {56874, 146035},
+        {83351, 136300},
+        {133227, 110141},
+        {186754, 70000},
+        {246673, 44584},
+        {272510, 37760},
+        {312658, 35318},
+        {374721, 46404},
+        {523678, 120407},
+        {590021, 141152},
+        {640504, 147249},
+        {675170, 143594},
+        {765801, 119876},
+        {840615, 85195},
+        {940974, 395403},
+        {887448, 425216},
+        {831992, 447660},
+        {668475, 487861},
+        {509379, 511200},
+        {338809, 518888},
+        {206211, 514020},
+        {99774, 504285}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints60 = {
+        { .rotationAngle = 5, .isMirrored = false, .requiredQuantity = 1, .twoWay = true },
+        { .rotationAngle = 5, .isMirrored = true, .requiredQuantity = 1, .twoWay = true }
+    };
+
+    patternPieces.emplace_back(60, shape60, constraints60, sa, ca, false);
+
+    std::vector<geometry::Point64> shape61 = {
+        {864373, 917172},
+        {878283, 665636},
+        {998163, 670989},
+        {984253, 922525}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints61 = {
+        { .rotationAngle = 90-3, .isMirrored = false, .requiredQuantity = 2, .twoWay = true }
+    };
+
+    // patternPieces.emplace_back(61, shape61, constraints61, sa, ca, false);
+
+    std::vector<geometry::Point64> shape61Double = {
+        {     0,      0},
+        {505000,      0},
+        {505000, 120000},
+        {     0, 120000}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints61Double = {
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 1, .twoWay = true }
+    };
+
+    patternPieces.emplace_back(64, shape61Double, constraints61Double, sa, ca, false);
+
+    std::vector<geometry::Point64> shape62 = {
+        {     0,      0},
+        { 10000,      0},
+        { 10000, 230000},
+        {     0, 230000}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints62 = {
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 3, .twoWay = true }
+    };
+
+    // patternPieces.emplace_back(62, shape62, constraints62, sa, ca, false);
+
+     std::vector<geometry::Point64> shape63 = {
+        {     0,      0},
+        {225000,      0},
+        {225000, 140000},
+        {     0, 140000}
+    };
+
+    std::vector<pattern::VariantConstraint> constraints63 = {
+        { .rotationAngle = 0, .isMirrored = false, .requiredQuantity = 2, .twoWay = true }
+    };
+
+    patternPieces.emplace_back(63, shape63, constraints63, sa, ca, false);
+
+    return patternPieces;
 }
 
 } // namespace pmg::samples
