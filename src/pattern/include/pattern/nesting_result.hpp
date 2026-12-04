@@ -3,15 +3,15 @@
 #include <cstdint>
 #include <vector>
 
-namespace pmg::nesting {
+namespace pmg::pattern {
 
 struct ItemPlacement {
     int64_t id;
     int rotationAngle;
     bool isMirrored;
     bool isFlipped180;
-    int64_t x;
-    int64_t y;
+    double x;
+    double y;
 };
 
 struct NestingStats {

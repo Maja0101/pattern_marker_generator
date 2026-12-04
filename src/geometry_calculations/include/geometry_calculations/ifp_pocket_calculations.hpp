@@ -4,7 +4,7 @@
 
 #include <clipper2/clipper.h>
 
-#include "geometry/geometry_types.hpp"
+#include "common/geometry_types.hpp"
 
 namespace pmg::geometry::calculations::utils {
 

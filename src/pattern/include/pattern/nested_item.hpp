@@ -1,21 +1,21 @@
 #pragma once
 
-#include "geometry/geometry_types.hpp"
+#include "common/geometry_types.hpp"
 #include "pattern/shapes.hpp"
 
-namespace pmg::nesting {
+namespace pmg::pattern {
 
 class NestedItem {
 private:
     geometry::Point64 m_position;
-    pattern::PieceVariant* m_variantRef;
+    PieceVariant* m_variantRef;
     bool m_isLocked{false};
     bool m_isFlipped{false};
 public:
-    explicit NestedItem(pattern::PieceVariant* variant) noexcept;
+    explicit NestedItem(PieceVariant* variant) noexcept;
     
     [[nodiscard]] geometry::Point64 getPosition() const noexcept { return m_position; }
-    [[nodiscard]] const pattern::PieceVariant* getVariant() const noexcept { return m_variantRef; }
+    [[nodiscard]] const PieceVariant* getVariant() const noexcept { return m_variantRef; }
     [[nodiscard]] bool isLocked() const noexcept { return m_isLocked; }
     [[nodiscard]] bool isFlipped() const noexcept { return m_isFlipped; }
     [[nodiscard]] bool canBeFlipped() const noexcept { return m_variantRef->getIsTwoWay(); }

@@ -3,7 +3,7 @@
 #include <vector>
 #include <ostream>
 
-#include "geometry/geometry_types.hpp"
+#include "common/geometry_types.hpp"
 
 namespace pmg::geometry {
 

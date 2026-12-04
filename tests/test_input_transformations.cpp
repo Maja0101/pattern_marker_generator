@@ -2,12 +2,12 @@
 
 #include <catch2/catch_amalgamated.hpp>
 
-#include "geometry/transformations.hpp"
-#include "geometry/geometry_types.hpp"
+#include "geometry_preparation/transformations.hpp"
+#include "common/geometry_types.hpp"
 #include "pattern/pattern_piece.hpp"
 #include "pattern/variant_constraint.hpp"
 #include "nesting/basic_algorithm.hpp"
-#include "nesting/nesting_result.hpp"
+#include "pattern/nesting_result.hpp"
 #include "point64_test_utils.hpp"
 
 TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
@@ -34,23 +34,24 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
         { .rotationAngle = 90, .isMirrored = false, .requiredQuantity = 1, .twoWay = false },
     };
 
-    pmg::pattern::PatternPiece piece1(1, polygon, constraints, 50, 50, 0, true);
-    pmg::pattern::PatternPiece piece2(2, rectangle, constraints, 50, 50, 0, true);
+    pmg::pattern::PatternPiece piece1(1, polygon, constraints, 50, 50, true);
+    pmg::pattern::PatternPiece piece2(2, rectangle, constraints, 50, 50, true);
 
     SECTION("Variant transformation") {
         const std::vector<pmg::geometry::Point64> expected = {
-            {400000, 400000},
-            {300000, 400000},
-            {300000, 600000},
-            {     0, 600000},
-            {     0,      0},
-            {400000,      0}
+            {     0, 200000},
+            {100000, 200000},
+            {100000,      0},
+            {400000,      0},
+            {400000, 600000},
+            {     0, 600000}
         };
+
         
         REQUIRE(piece1.getVariants()[0].getAllowancesDistance() == 100000);
         REQUIRE(piece1.getVariants()[0].getRotationAngle() == 90);
-        REQUIRE(piece1.getVariants()[0].getReferencePoint().x == 200000);
-        REQUIRE(piece1.getVariants()[0].getReferencePoint().y == -300000);
+        REQUIRE(piece1.getVariants()[0].getReferencePoint().x == -800000);
+        REQUIRE(piece1.getVariants()[0].getReferencePoint().y == 700000);
         REQUIRE(piece1.getVariants()[0].getBoundaryForVariant(false) == expected);
     }
 
@@ -87,14 +88,14 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
 
     SECTION("On rectangle fabric") {
         constraints[0].rotationAngle = 0;
-        pmg::pattern::PatternPiece piece3(3, rectangle, constraints, 50, 50, 0, true);
+        pmg::pattern::PatternPiece piece3(3, rectangle, constraints, 50, 50, true);
         
         pmg::pattern::Fabric fabric(1600, 2000, true);
         std::vector<pmg::pattern::PatternPiece> pieces = { piece1, piece2, piece3 };
         
         pmg::nesting::BasicAlgorithm alg(fabric);
 
-        pmg::nesting::NestingResult result = alg.execute(pieces);
+        pmg::pattern::NestingResult result = alg.execute(pieces);
 
         REQUIRE(result.wasSuccessful);
         REQUIRE(result.positions.size() == 3);
@@ -102,15 +103,15 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
         REQUIRE(result.positions[0].rotationAngle == 90);
         REQUIRE(result.positions[0].isMirrored == false);
         REQUIRE(result.positions[0].isFlipped180 == false);
-        REQUIRE(result.positions[0].x == -900);
-        REQUIRE(result.positions[0].y == 2900);
+        REQUIRE(result.positions[0].x == 1900);
+        REQUIRE(result.positions[0].y == 600);
 
         REQUIRE(result.positions[1].id == 1);
         REQUIRE(result.positions[1].rotationAngle == 90);
         REQUIRE(result.positions[1].isMirrored == false);
         REQUIRE(result.positions[1].isFlipped180 == false);
-        REQUIRE(result.positions[1].x == 800);
-        REQUIRE(result.positions[1].y == 2300);
+        REQUIRE(result.positions[1].x == 1800);
+        REQUIRE(result.positions[1].y == 1300);
 
         REQUIRE(result.positions[2].id == 3);
         REQUIRE(result.positions[2].rotationAngle == 0);
@@ -125,7 +126,7 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
             {100, 100},
             {700, 300},
             {700,   0},
-            {  0,   0}
+            {100,   0}
         };
 
         const std::vector<pmg::geometry::Point64> longRectangle = {
@@ -136,8 +137,8 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
         };
 
         constraints[0].rotationAngle = 0;
-        pmg::pattern::PatternPiece piece3(3, trapezium, constraints, 0, 0, 0, true);
-        pmg::pattern::PatternPiece piece4(4, longRectangle, constraints, 0, 0, 0, true);
+        pmg::pattern::PatternPiece piece3(3, trapezium, constraints, 0, 0, true);
+        pmg::pattern::PatternPiece piece4(4, longRectangle, constraints, 0, 0, true);
 
         const std::vector<pmg::geometry::Point64> fabricPts = {
             {100, 100},
@@ -151,7 +152,7 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
         
         pmg::nesting::BasicAlgorithm alg(fabric);
 
-        pmg::nesting::NestingResult result = alg.execute(pieces);
+        pmg::pattern::NestingResult result = alg.execute(pieces);
 
         REQUIRE(result.wasSuccessful);
         REQUIRE(result.positions.size() == 2);
@@ -160,8 +161,8 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
         REQUIRE(result.positions[0].isMirrored == false);
         REQUIRE(result.positions[0].isFlipped180 == false);
         REQUIRE(pmg::geometry::pointsSimiliar(
-            pmg::geometry::Point64{result.positions[0].x, result.positions[0].y}, 
-            pmg::geometry::Point64{800,400}, 
+            pmg::geometry::Point64{std::llround(result.positions[0].x * 1000), std::llround(result.positions[0].y * 1000)}, 
+            pmg::geometry::Point64{800000,400000}, 
             1)
         );
 
@@ -170,8 +171,8 @@ TEST_CASE("Input shapes transformations", "[geometry][rotations][BottomLeft]") {
         REQUIRE(result.positions[1].isMirrored == false);
         REQUIRE(result.positions[1].isFlipped180 == false);
         REQUIRE(pmg::geometry::pointsSimiliar(
-            pmg::geometry::Point64{result.positions[1].x, result.positions[1].y}, 
-            pmg::geometry::Point64{800,600}, 
+            pmg::geometry::Point64{std::llround(result.positions[1].x * 1000), std::llround(result.positions[1].y * 1000)}, 
+            pmg::geometry::Point64{800000,600000}, 
             1)
         );
     }
