@@ -1,8 +1,9 @@
 #include <catch2/catch_amalgamated.hpp>
 
 #include "pattern/shapes.hpp"
-#include "geometry/geometry_types.hpp"
-#include "geometry/calculations.hpp"
+#include "common/geometry_types.hpp"
+#include "common/helpers.hpp"
+#include "geometry_calculations/calculations.hpp"
 
 TEST_CASE("Geometry initialization with two-way pieces", "[path][rect][two-way]") {
     SECTION("Concave shape geometry initialization") {
@@ -38,8 +39,8 @@ TEST_CASE("Geometry initialization with two-way pieces", "[path][rect][two-way]"
             REQUIRE(testVariant.getGlobalId(true) == 4097);
             REQUIRE(testVariant.getBoundaryForVariant(false) == boundary);
             REQUIRE(testVariant.getBoundaryForVariant(true) == boundary);
-            REQUIRE(testVariant.getPathForVariant(false) == pmg::geometry::calculations::toClipperPath(boundary));
-            REQUIRE(testVariant.getPathForVariant(true) == pmg::geometry::calculations::toClipperPath(boundary));
+            REQUIRE(testVariant.getPathForVariant(false) == pmg::geometry::toClipperPath(boundary));
+            REQUIRE(testVariant.getPathForVariant(true) == pmg::geometry::toClipperPath(boundary));
             REQUIRE(testVariant.getDecomposedShape(false) == expectedDecomposedShape);
             REQUIRE(testVariant.getDecomposedShape(true) == expectedDecomposedShape);
         }
@@ -76,8 +77,8 @@ TEST_CASE("Geometry initialization with two-way pieces", "[path][rect][two-way]"
             REQUIRE(testVariant.getGlobalId(true) == -9223372036854771711);
             REQUIRE(testVariant.getBoundaryForVariant(false) == boundary);
             REQUIRE(testVariant.getBoundaryForVariant(true) == expectedFlippedBoundary);
-            REQUIRE(testVariant.getPathForVariant(false) == pmg::geometry::calculations::toClipperPath(boundary));
-            REQUIRE(testVariant.getPathForVariant(true) == pmg::geometry::calculations::toClipperPath(expectedFlippedBoundary));
+            REQUIRE(testVariant.getPathForVariant(false) == pmg::geometry::toClipperPath(boundary));
+            REQUIRE(testVariant.getPathForVariant(true) == pmg::geometry::toClipperPath(expectedFlippedBoundary));
             REQUIRE(testVariant.getDecomposedShape(false) == expectedDecomposedShape);
             REQUIRE(testVariant.getDecomposedShape(true) == expectedFlippedDecomposedShape);
         }
@@ -98,9 +99,9 @@ TEST_CASE("Geometry initialization with two-way pieces", "[path][rect][two-way]"
         REQUIRE(testVariant.getGlobalId(true) == 4097);
         REQUIRE(testVariant.getBoundaryForVariant(false) == boundary);
         REQUIRE(testVariant.getBoundaryForVariant(true) == boundary);
-        REQUIRE(testVariant.getPathForVariant(false) == pmg::geometry::calculations::toClipperPath(boundary));
-        REQUIRE(testVariant.getPathForVariant(true) == pmg::geometry::calculations::toClipperPath(boundary));
-        REQUIRE(testVariant.getDecomposedShape(false)[0] == pmg::geometry::calculations::toClipperPath(boundary));
-        REQUIRE(testVariant.getDecomposedShape(true)[0] == pmg::geometry::calculations::toClipperPath(boundary));
+        REQUIRE(testVariant.getPathForVariant(false) == pmg::geometry::toClipperPath(boundary));
+        REQUIRE(testVariant.getPathForVariant(true) == pmg::geometry::toClipperPath(boundary));
+        REQUIRE(testVariant.getDecomposedShape(false)[0] == pmg::geometry::toClipperPath(boundary));
+        REQUIRE(testVariant.getDecomposedShape(true)[0] == pmg::geometry::toClipperPath(boundary));
     }
 }

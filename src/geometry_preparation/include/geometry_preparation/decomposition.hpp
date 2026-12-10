@@ -4,11 +4,11 @@
 
 #include <mapbox/earcut.hpp>
 
-#include "geometry/geometry_types.hpp"
+#include "common/geometry_types.hpp"
 
-namespace pmg::geometry::calculations {
+namespace pmg::geometry::preparation {
 
 bool checkConvexity(const std::vector<Point64>& polygon);
 std::vector<std::vector<Point64>> hertelMehlhornAlgorithm(const std::vector<Point64>& polygon);
 
-} // namespace pmg::geometry::calculations
+} // namespace pmg::geometry::preparation

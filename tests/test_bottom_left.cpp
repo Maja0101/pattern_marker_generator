@@ -2,8 +2,8 @@
 
 #include "nesting/bottom_left.hpp"
 #include "pattern/shapes.hpp"
-#include "geometry/nfp_ifp_calculations.hpp"
-#include "geometry/nfp_key.hpp"
+#include "geometry_calculations/nfp_ifp_calculations.hpp"
+#include "pattern/nfp_key.hpp"
 
 TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
     struct ExpectedItem {
@@ -12,7 +12,7 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
         bool locked;
     };
 
-    auto checkNestedItem = [](const pmg::nesting::NestedItem& item, ExpectedItem expected) {
+    auto checkNestedItem = [](const pmg::pattern::NestedItem& item, ExpectedItem expected) {
         CHECK(item.getPosition().x == expected.x);
         CHECK(item.getPosition().y == expected.y);
         CHECK(item.isLocked() == expected.locked);
@@ -29,10 +29,10 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
         
         SECTION("No pieces to place") {
             std::unordered_map<int64_t, Clipper2Lib::Paths64> ifpEmptyCache;
-            std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> nfpEmptyCache;
+            std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> nfpEmptyCache;
             pmg::nesting::BottomLeft bottomLeft(fabric, ifpEmptyCache, nfpEmptyCache);
 
-            std::vector<pmg::nesting::NestedItem> items;
+            std::vector<pmg::pattern::NestedItem> items;
 
             REQUIRE(bottomLeft.performNesting(items).wasSuccessful);
             REQUIRE(items.empty());
@@ -50,11 +50,11 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
 
             pmg::pattern::PieceVariant variant(1, 1, 0, false, 1, false, 0, 0, variantPts);
 
-            std::vector<pmg::nesting::NestedItem> items = { pmg::nesting::NestedItem(&variant) };
+            std::vector<pmg::pattern::NestedItem> items = { pmg::pattern::NestedItem(&variant) };
             std::vector<pmg::pattern::PieceVariant> variants = { variant };
 
             std::unordered_map<int64_t, Clipper2Lib::Paths64> ifpCache = pmg::geometry::calculations::calculateIFPCache(fabric, variants);;
-            std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
+            std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
             pmg::nesting::BottomLeft bottomLeft(fabric, ifpCache, nfpCache);
 
             REQUIRE(items.size() == 1);
@@ -90,16 +90,16 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
                 pmg::pattern::PieceVariant variant2(2, 2, 0, false, 1, false, 0, 0, tallRectPts);
                 pmg::pattern::PieceVariant variant3(3, 3, 0, false, 1, false, 0, 0, smallRectPts);
 
-                std::vector<pmg::nesting::NestedItem> items = { 
-                    pmg::nesting::NestedItem(&variant1), 
-                    pmg::nesting::NestedItem(&variant2),
-                    pmg::nesting::NestedItem(&variant3)
+                std::vector<pmg::pattern::NestedItem> items = { 
+                    pmg::pattern::NestedItem(&variant1), 
+                    pmg::pattern::NestedItem(&variant2),
+                    pmg::pattern::NestedItem(&variant3)
                 };
 
                 std::vector<pmg::pattern::PieceVariant> variants = { variant1, variant2, variant3 };
 
                 std::unordered_map<int64_t, Clipper2Lib::Paths64> ifpCache = pmg::geometry::calculations::calculateIFPCache(fabric, variants);;
-                std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
+                std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
                 pmg::nesting::BottomLeft bottomLeft(fabric, ifpCache, nfpCache);
 
                 REQUIRE(items.size() == 3);
@@ -138,15 +138,15 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
                 pmg::pattern::PieceVariant variant1(1, 1, 0, false, 1, false, 0, 0, firstTrainglePts);
                 pmg::pattern::PieceVariant variant2(2, 2, 0, false, 1, false, 0, 0, secondTrainglePts);
 
-                std::vector<pmg::nesting::NestedItem> items = { 
-                    pmg::nesting::NestedItem(&variant1), 
-                    pmg::nesting::NestedItem(&variant2)
+                std::vector<pmg::pattern::NestedItem> items = { 
+                    pmg::pattern::NestedItem(&variant1), 
+                    pmg::pattern::NestedItem(&variant2)
                 };
 
                 std::vector<pmg::pattern::PieceVariant> variants = { variant1, variant2 };
 
                 std::unordered_map<int64_t, Clipper2Lib::Paths64> ifpCache = pmg::geometry::calculations::calculateIFPCache(fabric, variants);;
-                std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
+                std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
                 pmg::nesting::BottomLeft bottomLeft(fabric, ifpCache, nfpCache);
 
                 REQUIRE(items.size() == 2);
@@ -185,15 +185,15 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
                 pmg::pattern::PieceVariant variant1(1, 1, 0, false, 1, false, 0, 0, invVShape);
                 pmg::pattern::PieceVariant variant2(2, 2, 0, false, 1, false, 0, 0, rectShape);
 
-                std::vector<pmg::nesting::NestedItem> items = { 
-                    pmg::nesting::NestedItem(&variant1), 
-                    pmg::nesting::NestedItem(&variant2)
+                std::vector<pmg::pattern::NestedItem> items = { 
+                    pmg::pattern::NestedItem(&variant1), 
+                    pmg::pattern::NestedItem(&variant2)
                 };
 
                 std::vector<pmg::pattern::PieceVariant> variants = { variant1, variant2 };
 
                 std::unordered_map<int64_t, Clipper2Lib::Paths64> ifpCache = pmg::geometry::calculations::calculateIFPCache(fabric, variants);;
-                std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
+                std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
                 pmg::nesting::BottomLeft bottomLeft(fabric, ifpCache, nfpCache);
 
                 REQUIRE(items.size() == 2);
@@ -234,17 +234,17 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
             pmg::pattern::PieceVariant variantSquare(1, 1, 0, false, 1, false, 0, 0, squarePts);
             pmg::pattern::PieceVariant variantRect(2, 2, 0, false, 1, false, 0, 0, rectanglePts);
 
-            std::vector<pmg::nesting::NestedItem> items = { 
-                pmg::nesting::NestedItem(&variantSquare), 
-                pmg::nesting::NestedItem(&variantSquare), 
-                pmg::nesting::NestedItem(&variantSquare), 
-                pmg::nesting::NestedItem(&variantRect)
+            std::vector<pmg::pattern::NestedItem> items = { 
+                pmg::pattern::NestedItem(&variantSquare), 
+                pmg::pattern::NestedItem(&variantSquare), 
+                pmg::pattern::NestedItem(&variantSquare), 
+                pmg::pattern::NestedItem(&variantRect)
             };
 
             std::vector<pmg::pattern::PieceVariant> variants = { variantSquare, variantRect };
 
             std::unordered_map<int64_t, Clipper2Lib::Paths64> ifpCache = pmg::geometry::calculations::calculateIFPCache(fabric, variants);;
-            std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
+            std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> nfpCache = pmg::geometry::calculations::calculateNFPCache(variants);;
             pmg::nesting::BottomLeft bottomLeft(fabric, ifpCache, nfpCache);
 
             for (size_t i = 0; i < items.size(); ++i) {

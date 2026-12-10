@@ -2,9 +2,9 @@
 #include <clipper2/clipper.h>
 #include <spdlog/spdlog.h>
 
-#include "geometry/geometry_types.hpp"
-#include "geometry/nfp_ifp_calculations.hpp"
-#include "geometry/nfp_key.hpp"
+#include "common/geometry_types.hpp"
+#include "geometry_calculations/nfp_ifp_calculations.hpp"
+#include "pattern/nfp_key.hpp"
 #include "pattern/shapes.hpp"
 
 TEST_CASE("Calculating IFP", "[IFP]") {
@@ -15,7 +15,7 @@ TEST_CASE("Calculating IFP", "[IFP]") {
             {6000, 6000}, 
             {   0, 6000} 
         };
-        pmg::pattern::Fabric fabric(fabricPts, 90);
+        pmg::pattern::Fabric fabric(fabricPts, 270);
 
         std::vector<pmg::geometry::Point64> polygon = {
             {2000,    0},  
@@ -46,7 +46,7 @@ TEST_CASE("Calculating IFP", "[IFP]") {
             {6000, 6000}, 
             {   0, 6000} 
         };
-        pmg::pattern::Fabric fabric(fabricPts, 90);
+        pmg::pattern::Fabric fabric(fabricPts, 270);
 
         std::vector<pmg::geometry::Point64> polygon = {
             {   0,    0},  
@@ -70,7 +70,7 @@ TEST_CASE("Calculating IFP", "[IFP]") {
             {6000,  6000}, 
             {   0,  6000}
         };
-        pmg::pattern::Fabric fabric(fabricPts, 90);
+        pmg::pattern::Fabric fabric(fabricPts, 270);
 
         std::vector<pmg::geometry::Point64> polygon = {
             {   0,    0},  
@@ -100,7 +100,7 @@ TEST_CASE("Calculating IFP", "[IFP]") {
             {   0,  6000},
             {   0,  3000}
         };
-        pmg::pattern::Fabric fabric(fabricPts, 90);
+        pmg::pattern::Fabric fabric(fabricPts, 270);
 
         std::vector<pmg::geometry::Point64> polygon = {
             {2000,     0},  
@@ -133,7 +133,7 @@ TEST_CASE("Calculating IFP", "[IFP]") {
             {   0,  3000},
             {3000,  3000}
         };
-        pmg::pattern::Fabric fabric(fabricPts, 90);
+        pmg::pattern::Fabric fabric(fabricPts, 270);
 
         std::vector<pmg::geometry::Point64> polygon = {
             {2000,     0},  
@@ -172,7 +172,7 @@ TEST_CASE("Calculating IFP", "[IFP]") {
             {   0,  3000},
             {3000,  3000}
         };
-        pmg::pattern::Fabric fabric(fabricPts, 90);
+        pmg::pattern::Fabric fabric(fabricPts, 270);
 
         std::vector<pmg::geometry::Point64> polygon = {
             {1000,     0},  
@@ -285,7 +285,7 @@ TEST_CASE("Creating cache for two-way pieces", "[NFP][IFP]") {
         {60000, 60000}, 
         {    0, 60000} 
     };
-    pmg::pattern::Fabric fabric(fabricPts, 90);
+    pmg::pattern::Fabric fabric(fabricPts, 270);
 
     std::vector<pmg::geometry::Point64> boundary = {
         {    0,     0},
@@ -308,7 +308,7 @@ TEST_CASE("Creating cache for two-way pieces", "[NFP][IFP]") {
         }
 
         SECTION("NFP cache") {
-            std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> cache = pmg::geometry::calculations::calculateNFPCache(variants);
+            std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> cache = pmg::geometry::calculations::calculateNFPCache(variants);
             
             REQUIRE(cache.size() == 4);
             REQUIRE(cache.find({ variant1.getGlobalId(false), variant1.getGlobalId(false)}) != cache.end());
@@ -334,7 +334,7 @@ TEST_CASE("Creating cache for two-way pieces", "[NFP][IFP]") {
         }
 
         SECTION("NFP cache") {
-            std::unordered_map<pmg::geometry::NFPKey, Clipper2Lib::Paths64> cache = pmg::geometry::calculations::calculateNFPCache(variants);
+            std::unordered_map<pmg::pattern::NFPKey, Clipper2Lib::Paths64> cache = pmg::geometry::calculations::calculateNFPCache(variants);
             
             REQUIRE(cache.size() == 16);
             REQUIRE(cache.find({ variant1.getGlobalId(false), variant1.getGlobalId(false)}) != cache.end());

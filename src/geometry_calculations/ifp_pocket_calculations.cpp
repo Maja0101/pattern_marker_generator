@@ -4,9 +4,11 @@
 
 #include <spdlog/spdlog.h>
 
-#include "geometry/ifp_pocket_calculations.hpp"
-#include "geometry/calculations.hpp"
+#include "common/helpers.hpp"
+#include "geometry_calculations/ifp_pocket_calculations.hpp"
+#include "geometry_calculations/calculations.hpp"
 #include "utils/config.hpp"
+#include "geometry_calculations/int128.hpp"
 
 namespace pmg::geometry::calculations::utils {
 
@@ -20,7 +22,7 @@ int64_t dot(int64_t a, int64_t b, const Point64 &p) {
     return (a * p.x) + (b * p.y);
 }
 
-int64_t divToNearest(__int128_t a, __int128_t b) {
+int64_t divToNearest(int128_t a, int128_t b) {
     if (b < 0) {
         a = -a;
         b = -b;
@@ -30,13 +32,16 @@ int64_t divToNearest(__int128_t a, __int128_t b) {
 }
 
 Point64 intersect(const HalfPlane &h1, const HalfPlane &h2) {
-    __int128_t det = (static_cast<__int128_t>(h1.a) * h2.b) - (static_cast<__int128_t>(h2.a) * h1.b);
+    int128_t det = mul128(h1.a, h2.b) - mul128(h2.a, h1.b);
 
-    __int128_t x = (static_cast<__int128_t>(h1.b) * h2.c) - (static_cast<__int128_t>(h2.b) * h1.c);
-    __int128_t y = (static_cast<__int128_t>(h2.a) * h1.c) - (static_cast<__int128_t>(h1.a) * h2.c);
+    int128_t x   = mul128(h1.b, h2.c) - mul128(h2.b, h1.c);
+    int128_t y   = mul128(h2.a, h1.c) - mul128(h1.a, h2.c);
+
 
     if constexpr (config::DEBUG_MODE_DETAILED) {
-        SPDLOG_INFO(std::format("det {} x {} y {} intersection {} {}", det, x, y, divToNearest(x, det), divToNearest(y, det)));
+        SPDLOG_INFO(std::format("det {} x {} y {} intersection {} {}",
+            static_cast<int64_t>(det), static_cast<int64_t>(x), static_cast<int64_t>(y),
+            divToNearest(x, det), divToNearest(y, det)));
     }
 
     return {
@@ -44,6 +49,34 @@ Point64 intersect(const HalfPlane &h1, const HalfPlane &h2) {
         .y=divToNearest(y, det)
     };
 }
+
+bool isValidIntersection(const HalfPlane &h1, const HalfPlane &h2, const HalfPlane &target) {
+    int128_t det = mul128(h1.a, h2.b) - mul128(h2.a, h1.b);
+
+    // Check if the lines are parallel
+    if (det == 0) return false;
+
+    int128_t xNum = mul128(h1.b, h2.c) - mul128(h2.b, h1.c);
+    int128_t yNum = mul128(h2.a, h1.c) - mul128(h1.a, h2.c);
+
+    if constexpr (config::DEBUG_MODE_DETAILED) {
+        SPDLOG_INFO(std::format("intersection {} {}",
+            static_cast<int64_t>(xNum), static_cast<int64_t>(yNum)));
+    }
+    
+    // Check the sign of (target.a * xNum + target.b * yNum + target.c * det) / det >= 0
+    int128_t val = target.a * xNum +
+                   target.b * yNum +
+                   target.c * det;
+
+    if (det < 0) val = -val;
+
+    if constexpr (config::DEBUG_MODE_DETAILED) {
+        SPDLOG_INFO(std::format("val {}", static_cast<int64_t>(val)));
+    }
+
+    return val >= 0;
+} 
 
 std::vector<Point64> calculateConvexIFP(const std::vector<Point64> &fabricHull, const std::vector<Point64> &variantHull) {
     // Calculate half planes for two convex hulls and find points of intersection to get IFP for convex hulls
@@ -95,6 +128,7 @@ std::vector<Point64> calculateConvexIFP(const std::vector<Point64> &fabricHull, 
     }
 
     std::deque<HalfPlane> activePlanes;
+
     for (size_t i = 0; i < n; ++i) {
         const auto& currPlane = halfPlanes[i];
 
@@ -102,29 +136,37 @@ std::vector<Point64> calculateConvexIFP(const std::vector<Point64> &fabricHull, 
             SPDLOG_INFO(std::format("i {} current plane {} {} {}", i, currPlane.a, currPlane.b, currPlane.c));
         }
 
-        while(activePlanes.size() >= 2) {
-            Point64 prevIntersection = intersect(activePlanes[activePlanes.size() - 2], activePlanes.back());
-            
-            if constexpr (config::DEBUG_MODE_DETAILED) {
-                SPDLOG_INFO(std::format("previous intersection {} {}", prevIntersection.x, prevIntersection.y));
-            }
-
-            __int128_t val = (static_cast<__int128_t>(currPlane.a) * prevIntersection.x) +
-                         (static_cast<__int128_t>(currPlane.b) * prevIntersection.y) +
-                         static_cast<__int128_t>(currPlane.c);
-
-            if constexpr (config::DEBUG_MODE_DETAILED) {
-                SPDLOG_INFO(std::format("val {}", val));
-            }
-
-            if (val < 0) {
-                activePlanes.pop_back();
-            } else {
-                break;
-            }
+        // Eliminate inactive edges from the end of the queue
+        while(activePlanes.size() >= 2 &&
+              !isValidIntersection(activePlanes[activePlanes.size() - 2], activePlanes.back(), currPlane)) {
+            activePlanes.pop_back();
         }
+
+        // Eliminate inactive edges from the front of the queue
+        while(activePlanes.size() >= 2 &&
+              !isValidIntersection(activePlanes[0], activePlanes[1], currPlane)) {
+            activePlanes.pop_front();
+        }
+
         activePlanes.push_back(currPlane);
     }
+
+    // Polygon wrap-around
+    bool changed = true;
+    while (changed && activePlanes.size() >= 3) {
+        changed = false;
+        if (!isValidIntersection(activePlanes[activePlanes.size() - 2], activePlanes.back(), activePlanes.front())) {
+            activePlanes.pop_back();
+            changed = true;
+        }
+        if (activePlanes.size() >= 3 &&
+            !isValidIntersection(activePlanes[0], activePlanes[1], activePlanes.back())) {
+            activePlanes.pop_front();
+            changed = true;
+        }
+    }
+
+    if (activePlanes.size() < 3) return {};
 
     std::vector<Point64> ifpVertices;
     size_t activeN = activePlanes.size();

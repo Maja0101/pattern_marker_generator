@@ -1,7 +1,7 @@
 #include <catch2/catch_amalgamated.hpp>
 
-#include "geometry/geometry_types.hpp"
-#include "geometry/decomposition_calculations.hpp"
+#include "common/geometry_types.hpp"
+#include "geometry_preparation/decomposition.hpp"
 
 TEST_CASE("Decomposing shapes", "[HertelMehlhorn]") {
     SECTION("Convex shape") {
@@ -12,7 +12,7 @@ TEST_CASE("Decomposing shapes", "[HertelMehlhorn]") {
                 {   0, 1700}  
         };
 
-        auto result = pmg::geometry::calculations::hertelMehlhornAlgorithm(polygon);
+        auto result = pmg::geometry::preparation::hertelMehlhornAlgorithm(polygon);
 
         std::vector<std::vector<pmg::geometry::Point64>> expected = { polygon };
 
@@ -28,7 +28,7 @@ TEST_CASE("Decomposing shapes", "[HertelMehlhorn]") {
                 {   0, 4000}, 
         };
 
-        auto result = pmg::geometry::calculations::hertelMehlhornAlgorithm(polygon);
+        auto result = pmg::geometry::preparation::hertelMehlhornAlgorithm(polygon);
 
         std::vector<std::vector<pmg::geometry::Point64>> expected = { 
             {
@@ -57,7 +57,7 @@ TEST_CASE("Decomposing shapes", "[HertelMehlhorn]") {
                 {2000, 2000}
         };
 
-        auto result = pmg::geometry::calculations::hertelMehlhornAlgorithm(polygon);
+        auto result = pmg::geometry::preparation::hertelMehlhornAlgorithm(polygon);
 
         std::vector<std::vector<pmg::geometry::Point64>> expected = { 
             {

@@ -12,6 +12,16 @@ endif()
 # All test .cpp files
 file(GLOB TEST_FILES CONFIGURE_DEPENDS "test_*.cpp")
 
+# Single benchmark configuration
+add_executable(single_benchmark
+  ${CATCH2_SOURCE_DIR}/catch2/catch_amalgamated.cpp
+  benchmark_single.cpp
+)
+target_include_directories(single_benchmark PRIVATE ${CATCH2_SOURCE_DIR})
+target_link_libraries(single_benchmark PRIVATE 
+  benchmark_utils
+)
+
 if(TEST_FILES)
   # Create test executable
   add_executable(unit_tests
@@ -27,6 +37,7 @@ if(TEST_FILES)
     test_two_way.cpp
     test_options.cpp
     test_input_transformations.cpp
+    test_stats_recalculation.cpp
   )
 
   # Specify include directories to use when compiling 
@@ -36,7 +47,7 @@ if(TEST_FILES)
   target_link_libraries(unit_tests PRIVATE 
     nesting 
     pattern
-    geometry
+    calculations
     Clipper2
   )
   

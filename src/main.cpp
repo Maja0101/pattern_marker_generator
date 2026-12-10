@@ -10,14 +10,16 @@
 #include "utils/logger_setup.hpp"
 #include "utils/timer.hpp"
 #include "utils/config.hpp"
-#include "geometry/geometry_types.hpp"
-#include "geometry/transformations.hpp"
+#include "common/geometry_types.hpp"
+#include "geometry_preparation/transformations.hpp"
 #include "pattern/pattern_piece.hpp"
 #include "pattern/shapes.hpp"
-#include "nesting/nested_item.hpp"
+#include "pattern/nested_item.hpp"
 #include "nesting/basic_algorithm.hpp"
 #include "nesting/advanced_algorithm.hpp"
-#include "nesting/nesting_result.hpp"
+#include "nesting/stats_recalculation.hpp"
+#include "pattern/nesting_result.hpp"
+#include "pattern/svg_exporter.hpp"
 #include "sample_input.hpp"
 
 using namespace pmg;
@@ -31,33 +33,20 @@ int main()
         if constexpr (config::DEVELOPMENT) SPDLOG_INFO("Starting Pattern Marker Generator...");
 
         std::vector<geometry::Point64> fabricPts = {
-            {501, 1352},
-            {546, 477},
-            {1540, 213},
-            {1492, 1002},
-            {1012, 1317}
+            {0, 2345098},
+            {127522, 1043100},
+            {724809, 150000},
+            {1181583, 162641},
+            {1533761, 468115},
+            {1550000, 2600000},
+            {820761, 2589409}
         };
-
-        // std::vector<geometry::Point64> fabricPts = {
-        //     {0, 1686},
-        //     {59, 415},
-        //     {1531, 0},
-        //     {1424, 1211},
-        //     {760, 1638}
-        // };
         
-        // Verify the result and compatibilty of the algorithm
-        pattern::Fabric fabric(1000, 750, true);
-        // pattern::Fabric fabric(fabricPts, 0, true);
-        nesting::BasicAlgorithm alg(fabric);
-        std::vector<pmg::pattern::PatternPiece> piecesToCheck = samples::getPiecesToCheck();
-        nesting::NestingResult result = alg.execute(piecesToCheck);
-
-        // Verification of results for new version of advanced algorithm with complex pattern
-        // pattern::Fabric fabric(1400, 4500, true);
-        // nesting::AdvancedAlgorithm alg(fabric);
-        // std::vector<pmg::pattern::PatternPiece> testPieces = samples::getTestPieces();
-        // nesting::NestingResult result =  alg.execute(testPieces);
+        // Verify the result of the algorithm
+        pattern::Fabric fabric(fabricPts, 180, false);
+        nesting::AdvancedAlgorithm alg(fabric);
+        std::vector<pmg::pattern::PatternPiece> testPieces = samples::getTestPieces2();
+        pattern::NestingResult result = alg.execute(testPieces);
 
 
         if constexpr (config::DEVELOPMENT) SPDLOG_INFO(std::format("The nesting was{} finished", (result.wasSuccessful ? "" : "n't")));
@@ -69,6 +58,14 @@ int main()
             result.stats.remainingFabricLength, result.stats.remainingFabricArea, result.stats.remainingFabricPercentage,
             result.stats.wasteArea, result.stats.wastePercentage)
         );
+        
+        if constexpr (config::DEBUG_MODE_DETAILED) {
+            for (const auto& p : result.positions) {
+                SPDLOG_INFO(std::format("{} {} {} {} ({}, {})", p.id, p.rotationAngle, p.isMirrored, p.isFlipped180, p.x, p.y));
+            }
+        }
+
+        if constexpr (config::DEVELOPMENT) visualisation::SvgExporter::exportFinalLayouts("layout", fabric, alg.getItemsQueue());
 
     }
 

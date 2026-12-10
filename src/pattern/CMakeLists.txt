@@ -1,6 +1,8 @@
 add_library(pattern 
     pattern_piece.cpp
     shapes.cpp
+    nested_item.cpp
+    svg_exporter.cpp
 )
 
 target_include_directories(pattern PUBLIC
@@ -8,7 +10,8 @@ target_include_directories(pattern PUBLIC
 )
 
 target_link_libraries(pattern PUBLIC 
-    geometry 
+    preparation
     utils
+    common
     Clipper2
 )

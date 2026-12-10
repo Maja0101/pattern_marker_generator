@@ -5,8 +5,9 @@
 
 #include <spdlog/spdlog.h>
 
-#include "geometry/decomposition_calculations.hpp"
-#include "geometry/calculations.hpp"
+#include "geometry_preparation/decomposition.hpp"
+#include "common/helpers.hpp"
+#include "common/geometry_types.hpp"
 #include "utils/config.hpp"
 
 namespace mapbox::util {
@@ -21,7 +22,7 @@ namespace mapbox::util {
     };
 } // namespace mapbox::util
 
-namespace pmg::geometry::calculations::utils {
+namespace pmg::geometry::preparation::utils {
 
 struct Edge {
     int u;
@@ -46,11 +47,11 @@ bool isConvex(const Point64 &a, const Point64 &b, const Point64 &c)
     return crossProduct(a, b, c) >= 0;
 }
 
-} // namespace pmg::geometry::calculations::utils
+} // namespace pmg::geometry::preparation::utils
 
 template<>
-struct std::hash<pmg::geometry::calculations::utils::Edge> {
-    std::size_t operator()(const pmg::geometry::calculations::utils::Edge& e) const noexcept {
+struct std::hash<pmg::geometry::preparation::utils::Edge> {
+    std::size_t operator()(const pmg::geometry::preparation::utils::Edge& e) const noexcept {
       const std::uint64_t IDX_COMBINED = 
             (static_cast<std::uint64_t>(static_cast<std::uint32_t>(e.u)) << 32) |
             static_cast<std::uint32_t>(e.v);
@@ -59,7 +60,7 @@ struct std::hash<pmg::geometry::calculations::utils::Edge> {
     }
 };
 
-namespace pmg::geometry::calculations {
+namespace pmg::geometry::preparation {
 
 bool checkConvexity(const std::vector<Point64> &polygon)
 {
@@ -68,11 +69,11 @@ bool checkConvexity(const std::vector<Point64> &polygon)
     if (N == 3) return true;
 
     for (size_t i = 0; i < N; ++i) {
-        const geometry::Point64& p1 = polygon[i];
-        const geometry::Point64& p2 = polygon[(i + 1) % N];
-        const geometry::Point64& p3 = polygon[(i + 2) % N];
+        const Point64& p1 = polygon[i];
+        const Point64& p2 = polygon[(i + 1) % N];
+        const Point64& p3 = polygon[(i + 2) % N];
 
-        if (!geometry::calculations::utils::isConvex(p1, p2, p3)) {
+        if (!utils::isConvex(p1, p2, p3)) {
             return false;
         }
     }
@@ -113,7 +114,7 @@ std::vector<std::vector<Point64>> hertelMehlhornAlgorithm(const std::vector<Poin
         auto idx2 = static_cast<int>(indexes[(t * 3) + 2]);
 
         // Make sure the vertixes are counterclockwise
-        if (utils::crossProduct(polygon[idx0], polygon[idx1], polygon[idx2]) < 0) {
+        if (crossProduct(polygon[idx0], polygon[idx1], polygon[idx2]) < 0) {
             std::swap(idx1, idx2);
         }
 
@@ -231,4 +232,4 @@ std::vector<std::vector<Point64>> hertelMehlhornAlgorithm(const std::vector<Poin
     return result;
 }
 
-} // namespace pmg::geometry::calculations
+} // namespace pmg::geometry::preparation

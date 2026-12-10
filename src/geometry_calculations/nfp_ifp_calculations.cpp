@@ -1,9 +1,10 @@
 #include <spdlog/spdlog.h>
 
-#include "geometry/nfp_ifp_calculations.hpp"
-#include "geometry/ifp_pocket_calculations.hpp"
-#include "geometry/calculations.hpp"
+#include "geometry_calculations/nfp_ifp_calculations.hpp"
+#include "geometry_calculations/ifp_pocket_calculations.hpp"
+#include "geometry_calculations/calculations.hpp"
 #include "utils/config.hpp"
+#include "common/helpers.hpp"
 
 namespace pmg::geometry::calculations::utils {
 
@@ -143,6 +144,27 @@ Clipper2Lib::Paths64 buildIFPfor(const pattern::Fabric &fabric, const pattern::P
         SPDLOG_INFO(std::format("Variants no. {} {}", variant.getPieceId(), variant.getGlobalId(isFlipped)));
     }
 
+    const Clipper2Lib::Rect64& variantBounds = variant.getBoundingBox();
+
+    int64_t minX = fabricBounds.left - variantBounds.left;
+    int64_t maxX = fabricBounds.right - variantBounds.right;
+    int64_t minY = fabricBounds.top - variantBounds.top; // top - min in clipper
+    int64_t maxY = fabricBounds.bottom - variantBounds.bottom;
+
+    if constexpr (config::DEBUG_MODE_DETAILED) {
+        SPDLOG_INFO(std::format("x: {} - {} y: {} - {}", minX, maxX, minY, maxY));
+    }
+
+    // IFP empty when variant bigger than fabric
+    if (minX > maxX || minY > maxY) {
+        
+        if constexpr (config::DEBUG_MODE_DETAILED) {
+            SPDLOG_INFO("IFP empty, variant to big");
+        }
+
+        return Clipper2Lib::Paths64{};
+    }
+
     if (isAARectangle(fabricPath, fabricBounds)) {
         
         if constexpr (config::DEBUG_MODE_DETAILED) {
@@ -150,27 +172,6 @@ Clipper2Lib::Paths64 buildIFPfor(const pattern::Fabric &fabric, const pattern::P
         }
 
         // Fast IFP calculation for rectangular fabric
-        const Clipper2Lib::Rect64& variantBounds = variant.getBoundingBox();
-
-        int64_t minX = fabricBounds.left - variantBounds.left;
-        int64_t maxX = fabricBounds.right - variantBounds.right;
-        int64_t minY = fabricBounds.top - variantBounds.top; // top - min in clipper
-        int64_t maxY = fabricBounds.bottom - variantBounds.bottom;
-
-        if constexpr (config::DEBUG_MODE_DETAILED) {
-            SPDLOG_INFO(std::format("x: {} - {} y: {} - {}", minX, maxX, minY, maxY));
-        }
-
-        // IFP empty when variant bigger than fabric
-        if (minX > maxX || minY > maxY) {
-            
-            if constexpr (config::DEBUG_MODE_DETAILED) {
-                SPDLOG_INFO("IFP empty, variant to big");
-            }
-
-            return Clipper2Lib::Paths64{};
-        }
-
         Clipper2Lib::Path64 ifp = {
             {minX, minY},
             {maxX, minY},
@@ -316,7 +317,7 @@ std::unordered_map<int64_t, Clipper2Lib::Paths64> calculateIFPCache(const patter
     return ifpCache;
 }
 
-std::unordered_map<NFPKey, Clipper2Lib::Paths64> calculateNFPCache(const std::vector<pattern::PieceVariant> &variants)
+std::unordered_map<pattern::NFPKey, Clipper2Lib::Paths64> calculateNFPCache(const std::vector<pattern::PieceVariant> &variants)
 {
     if constexpr (config::DEBUG_MODE_DETAILED) {
         SPDLOG_INFO(std::format("Number of variants: {}", variants.size()));
@@ -338,7 +339,7 @@ std::unordered_map<NFPKey, Clipper2Lib::Paths64> calculateNFPCache(const std::ve
         }
     }
 
-    std::unordered_map<NFPKey, Clipper2Lib::Paths64> nfpCache;
+    std::unordered_map<pattern::NFPKey, Clipper2Lib::Paths64> nfpCache;
     nfpCache.reserve(states.size() * states.size());
 
     for (const auto& a : states) {
@@ -347,7 +348,7 @@ std::unordered_map<NFPKey, Clipper2Lib::Paths64> calculateNFPCache(const std::ve
                 SPDLOG_INFO(std::format("Variants no. {} {}", a.globalId, b.globalId));
             }
             nfpCache.try_emplace(
-                NFPKey{ .variantIdA=a.globalId, .variantIdB=b.globalId },
+                pattern::NFPKey{ .variantIdA=a.globalId, .variantIdB=b.globalId },
                 utils::buildNFPfor(variants[a.idx],variants[b.idx], a.isFlipped, b.isFlipped)
             );
         }
@@ -356,5 +357,40 @@ std::unordered_map<NFPKey, Clipper2Lib::Paths64> calculateNFPCache(const std::ve
     return nfpCache;
 }
 
+std::unordered_map<pattern::NFPKey, Clipper2Lib::Paths64> calculateNFPCacheForFixedQueue(const std::vector<pattern::NestedItem> &items, size_t allVariantsCount)
+{
+    size_t n = items.size();
+    std::unordered_map<pattern::NFPKey, Clipper2Lib::Paths64> nfpCache;
+    nfpCache.reserve(std::min(allVariantsCount * allVariantsCount, n * (n - 1) / 2));
+
+    for(size_t i = 1; i < n; ++i) {
+        const auto* varB = items[i].getVariant();
+        const auto isFlippedB = items[i].isFlipped();
+        const auto idB = varB->getGlobalId(isFlippedB);
+
+        for(size_t j = 0; j < i; ++j) {
+            const auto* varA = items[j].getVariant();
+            const auto isFlippedA = items[j].isFlipped();
+
+            pattern::NFPKey key{ 
+                .variantIdA=varA->getGlobalId(isFlippedA), 
+                .variantIdB=idB
+            };
+
+            if constexpr (config::DEBUG_MODE_DETAILED) {
+                SPDLOG_INFO(std::format("A {} B {}",key.variantIdA, key.variantIdB));
+            }
+
+            if (!nfpCache.contains(key)) {
+                nfpCache.emplace(
+                    key, 
+                    utils::buildNFPfor(*varA,*varB, isFlippedA, isFlippedB)
+                );
+            }
+        } 
+    }
+
+    return nfpCache;
+}
 
 } // namespace pmg::geometry::calculations
