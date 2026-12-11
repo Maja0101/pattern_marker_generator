@@ -23,6 +23,7 @@ Clipper2Lib::Point64 snapToBoundaries(Clipper2Lib::Point64 point, const Clipper2
 std::vector<pattern::NestedItem> prepareItems(std::vector<pattern::PatternPiece>& patternPieces);
 std::vector<pattern::PieceVariant> getAllVariants(std::vector<pattern::PatternPiece>& patternPieces);
 
+bool isOnEdge(const Clipper2Lib::Path64& path, const Clipper2Lib::Paths64& fabricPaths, int64_t tolerance = 1000);
 double calculateSolidity(const Clipper2Lib::Path64& scrapPath);
 pattern::NestingStats evaluate(const Clipper2Lib::Paths64& allPlacedItems, const pattern::Fabric& fabric, int64_t maxRightPoint);
 

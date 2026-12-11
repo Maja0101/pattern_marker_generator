@@ -23,7 +23,9 @@ void BottomLeft::sortCandidatePoints(std::vector<Clipper2Lib::Point64> &candidat
     const double itemLengthMM = static_cast<double>(itemBounds.right - itemBounds.left) * UM_TO_MM;
     const double fabricWidthMM = static_cast<double>(fabricBounds.bottom - fabricBounds.top) * UM_TO_MM;
 
-    const double maxAcceptableJump = std::max(1.0, jumpRatio * itemLengthMM);
+    constexpr double minJumpMM = 50.0;
+    const double rawJump = jumpRatio * itemLengthMM;
+    const double maxAcceptableJump = std::max(minJumpMM, rawJump);
     const double safeFabricWidth = std::max(1.0, fabricWidthMM);
     
     const double weightX = 1.0 / maxAcceptableJump;
@@ -41,7 +43,8 @@ void BottomLeft::sortCandidatePoints(std::vector<Clipper2Lib::Point64> &candidat
             const double scoreB = weightX * (static_cast<double>(b.x) * UM_TO_MM) +
                                   weightY * (static_cast<double>(b.y) * UM_TO_MM); 
             
-            if (scoreA != scoreB) return scoreA < scoreB;
+            constexpr double eps = 1e-12;
+            if (std::abs(scoreA - scoreB) > eps) return scoreA < scoreB;
             if (a.x != b.x) return a.x < b.x;
             return a.y < b.y;
         });

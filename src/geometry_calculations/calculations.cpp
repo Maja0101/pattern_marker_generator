@@ -15,6 +15,27 @@
 
 namespace pmg::geometry::calculations::utils {
 
+struct OuterCandidate {
+    Clipper2Lib::Path64 path;
+    int64_t areaSmm{0};
+    int64_t holeAreaSmm{0};
+    int64_t minX{0};
+    int64_t maxX{0};
+    int64_t minY{0};
+    int64_t maxY{0};
+};
+
+void computeBoundsForCandidate(const Clipper2Lib::Path64& path, int64_t& minX,  int64_t& maxX, int64_t& minY, int64_t& maxY) {
+    minX = maxX = path.front().x;
+    minY = maxY = path.front().y;
+    for(const auto& point : path) {
+        minX = std::min(minX, point.x);
+        maxX = std::max(maxX, point.x);
+        minY = std::min(minY, point.y);
+        maxY = std::max(maxY, point.y);
+    }
+}
+
 std::array<int, 4> calculatePercentages(const std::array<int64_t, 4>& areas, const int64_t totalArea) {
     if (totalArea == 0) {
         return {0, 0, 0, 0};
@@ -173,6 +194,32 @@ std::vector<pattern::PieceVariant> getAllVariants(std::vector<pattern::PatternPi
     return allVariants;
 }
 
+bool isOnEdge(const Clipper2Lib::Path64 &path, const Clipper2Lib::Paths64 &fabricPaths, int64_t tolerance)
+{
+    if (fabricPaths.empty() || fabricPaths[0].size() < 3 || path.empty() || tolerance < 0) return false;
+
+    const Clipper2Lib::Paths64 innerFabric = Clipper2Lib::InflatePaths(
+        fabricPaths,
+        -static_cast<double>(tolerance),
+        Clipper2Lib::JoinType::Round, 
+        Clipper2Lib::EndType::Polygon
+    );
+
+    const Clipper2Lib::Paths64 innerEdgeBand = Clipper2Lib::Difference(
+        fabricPaths,
+        innerFabric,
+        Clipper2Lib::FillRule::NonZero
+    );
+
+    const Clipper2Lib::Paths64 overlap = Clipper2Lib::Intersect(
+        Clipper2Lib::Paths64{ path },
+        innerEdgeBand,
+        Clipper2Lib::FillRule::NonZero
+    );
+
+    return !overlap.empty();
+}
+
 double calculateSolidity(const Clipper2Lib::Path64 &scrapPath)
 {
     // Solidity is calculated as scrap area divided by scrap's convex hull area
@@ -190,15 +237,23 @@ double calculateSolidity(const Clipper2Lib::Path64 &scrapPath)
 pattern::NestingStats evaluate(const Clipper2Lib::Paths64 &allPlacedItems, const pattern::Fabric &fabric, int64_t maxRightPoint)
 {
     pattern::NestingStats result;
-
+    
     constexpr int SCALE = 1000; // converstion from internal units to mm
     constexpr int PCS_SCALE = 100; // multiplier for calculating percenatges 
-    constexpr int MIN_WIDTH = 150000; // set min scrap width to 15 cm in internal units
+    constexpr int MIN_SCRAP_WIDTH = 150000; // set min scrap width to 15 cm in internal units
     constexpr int64_t MIN_SCRAP_AREA = 40000; // set min scrap area to 0.04 sm in smm
+    constexpr int64_t ABSOLUTE_MIN_REMAINING_FABRIC_WIDTH = 500000; // set min remaining fabric width to 50 cm in internal units
+    
+    const int64_t FABRIC_AREA_SCALE = static_cast<int64_t>(SCALE) * SCALE;
+    const int64_t RELATIVE_MIN_REMAINING_FABRIC_WIDTH = std::min(fabric.getBoundingBox().Height(), ABSOLUTE_MIN_REMAINING_FABRIC_WIDTH);
+    const int64_t MIN_REMAINING_FABRIC_AREA = RELATIVE_MIN_REMAINING_FABRIC_WIDTH * RELATIVE_MIN_REMAINING_FABRIC_WIDTH / FABRIC_AREA_SCALE;
 
     // Prepare fabric and placed items for calculation
     Clipper2Lib::Paths64 fabricAsPaths = { fabric.getPath() };
     Clipper2Lib::Paths64 allItemsCombined = Clipper2Lib::Union(allPlacedItems, Clipper2Lib::FillRule::NonZero);
+
+    // Calculate total fabric are in smm
+    result.totalFabricArea = std::abs(static_cast<int64_t>(Clipper2Lib::Area(fabricAsPaths))) / FABRIC_AREA_SCALE;
 
     // Calculate the paths of all parts of unused fabric
     Clipper2Lib::Paths64 rawUnusedFabric = Clipper2Lib::Difference(
@@ -207,91 +262,137 @@ pattern::NestingStats evaluate(const Clipper2Lib::Paths64 &allPlacedItems, const
         Clipper2Lib::FillRule::NonZero
     );
 
-    // Create bounding box to the right of the max right point
-    const int64_t METRE = 1000000;
-    int64_t padding = std::max(fabric.getBoundingBox().Width(),
-                               fabric.getBoundingBox().Height()) +
-                               METRE; // max size + 1m
-
-    Clipper2Lib::Path64 rightBoxPath = {
-        {maxRightPoint, fabric.getBoundingBox().top - padding},
-        {fabric.getBoundingBox().right, fabric.getBoundingBox().top - padding},
-        {fabric.getBoundingBox().right, fabric.getBoundingBox().bottom + padding},
-        {maxRightPoint, fabric.getBoundingBox().bottom + padding}
-    };
-    Clipper2Lib::Paths64 rightBox = { rightBoxPath };
-    
-    // Get the fabric to the right of the furthest piece
-    Clipper2Lib::Paths64 rawRemainingFabric = Clipper2Lib::Intersect(
-        rawUnusedFabric,
-        rightBox,
-        Clipper2Lib::FillRule::NonZero
-    );
-    
-    // Get the scraps - unused fabric to the left of the furthest piece
-    Clipper2Lib::Paths64 rawScraps = Clipper2Lib::Difference(
-        rawUnusedFabric,
-        rightBox,
-        Clipper2Lib::FillRule::NonZero
-    );
-
     if constexpr (config::DEBUG_MODE_DETAILED) {
-        for (const auto& path : rawScraps) {
+        for (const auto& path : rawUnusedFabric) {
             for (const auto& point : path) {
-                SPDLOG_INFO(std::format("raw scrap point ({}, {})", point.x, point.y));
+                SPDLOG_INFO(std::format("raw unused fabric part point ({}, {})", point.x, point.y));
             }
         }
     }
     
-    // Clean up scraps
-    // Deflating and Inflating scraps' paths discard the tiny and narrow scraps that are not usable
-    const double DELTA = (MIN_WIDTH / 2.0);
-    Clipper2Lib::Paths64 cleanedScraps = Clipper2Lib::InflatePaths(
-        rawScraps,
+    // Clean up unused fabric
+    // Deflating and Inflating raw unused fabric parts' paths discard the tiny and narrow scraps that are not usable
+    const double DELTA = (MIN_SCRAP_WIDTH / 2.0);
+    Clipper2Lib::Paths64 cleanedUnusedFabric = Clipper2Lib::InflatePaths(
+        rawUnusedFabric,
         -DELTA,
         Clipper2Lib::JoinType::Miter, 
         Clipper2Lib::EndType::Polygon
     );
 
-    cleanedScraps = Clipper2Lib::InflatePaths(
-        cleanedScraps,
+    cleanedUnusedFabric = Clipper2Lib::InflatePaths(
+        cleanedUnusedFabric,
         DELTA,
         Clipper2Lib::JoinType::Miter, 
         Clipper2Lib::EndType::Polygon
     );
 
     if constexpr (config::DEBUG_MODE_DETAILED) {
-        for (const auto& path : cleanedScraps) {
+        for (const auto& path : cleanedUnusedFabric) {
             for (const auto& point : path) {
-                SPDLOG_INFO(std::format("cleaned scrap point ({}, {})", point.x, point.y));
+                SPDLOG_INFO(std::format("cleaned unused fabric part point ({}, {})", point.x, point.y));
             }
         }
     }
 
-    // Calculate stats for scraps
     result.usableScrapCount = 0;
     result.usableScrapsArea = 0;
     result.effectiveScrapsArea = 0;
-    for (const auto& scrap : cleanedScraps) {
-        int64_t area = std::abs(static_cast<int64_t>(Clipper2Lib::Area(scrap))) / (static_cast<long>(SCALE * SCALE));
-        if (area >= MIN_SCRAP_AREA) {
-            ++result.usableScrapCount;
-            result.usableScrapsArea += area;
-            double solidity = calculateSolidity(scrap);
-            if (solidity == 1.0) {
-                result.effectiveScrapsArea += area;
-            } else if (solidity > 0.0) {
-                result.effectiveScrapsArea += static_cast<int64_t>(static_cast<long double>(area) * solidity);
+    result.remainingFabricArea = 0;
+    result.effectiveRemainingFabricArea = 0;
+
+    // Seprate outer contours from holes
+    std::vector<utils::OuterCandidate> outerCandidates;
+    std::vector<std::pair<Clipper2Lib::Point64, int64_t>> holes;
+
+    for (const auto& path : cleanedUnusedFabric) {
+        const double signedArea = Clipper2Lib::Area(path);
+        const int64_t area = std::abs(static_cast<int64_t>(signedArea)) / FABRIC_AREA_SCALE;
+
+        if (area <= 0) continue;
+
+        if (signedArea < 0.0) {
+            holes.emplace_back(path.front(), area);
+        } else {
+            utils::OuterCandidate candidate;
+            candidate.path = path;
+            candidate.areaSmm = area;
+            candidate.holeAreaSmm = 0;
+            utils::computeBoundsForCandidate(path, candidate.minX, candidate.maxX, candidate.minY, candidate.maxY);
+            outerCandidates.push_back(std::move(candidate));
+        }
+    }
+
+    // Attach holes to its outer countours
+    if (!holes.empty() && !outerCandidates.empty()) {
+        if (outerCandidates.size() == 1) {
+            for (const auto& [holePoint, holeArea] : holes) {
+                outerCandidates[0].holeAreaSmm += holeArea;
+            }
+        } else {
+            for (const auto& [holePoint, holeArea] : holes) {
+                size_t bestIdx = outerCandidates.size();
+                int64_t smallestArea = std::numeric_limits<int64_t>::max();
+
+                for (size_t i = 0; i < outerCandidates.size();  ++i) {
+                    const auto& candidate = outerCandidates[i];
+
+                    if (holePoint.x < candidate.minX || holePoint.x > candidate.maxX ||
+                        holePoint.y < candidate.minY || holePoint.y > candidate.maxY) {
+                        continue;
+                    }
+
+                    if (candidate.areaSmm < smallestArea && 
+                        Clipper2Lib::PointInPolygon(holePoint, candidate.path) != Clipper2Lib::PointInPolygonResult::IsOutside) {
+                        smallestArea = candidate.areaSmm;
+                        bestIdx = i;
+                    }
+                }
+
+                if (bestIdx < outerCandidates.size()) {
+                    outerCandidates[bestIdx].holeAreaSmm += holeArea;
+                }
             }
         }
     }
 
-    // Calculate remaining fabric area
-    result.remainingFabricArea = 0;
-    for (const auto& fabricPart : rawRemainingFabric) {
-        int64_t area = std::abs(static_cast<int64_t>(Clipper2Lib::Area(fabricPart))) / (static_cast<long>(SCALE * SCALE));
-        if (area > 0) {
-            result.remainingFabricArea += area;
+    // Classify each part as the scrap or the remaining fabric
+    for (const auto& candidate : outerCandidates) {
+        const int64_t netArea = std::max<int64_t>(0, candidate.areaSmm - candidate.holeAreaSmm);
+
+        if (netArea <= 0) continue;
+
+        const bool hasHole = (candidate.holeAreaSmm > 0);
+        const bool onOuterEdge = isOnEdge(candidate.path, fabricAsPaths);
+        const bool meetsRemainingArea = netArea >= MIN_REMAINING_FABRIC_AREA;
+        const bool isWideEnough = (candidate.maxY - candidate.minY) >= RELATIVE_MIN_REMAINING_FABRIC_WIDTH;
+
+        const bool isRemainingFabric = onOuterEdge && meetsRemainingArea && isWideEnough;
+
+        double solidity = calculateSolidity(candidate.path);
+
+        if (hasHole && candidate.areaSmm > 0 && solidity > 0.0) {
+            const double holeRatio = static_cast<double>(candidate.holeAreaSmm) / static_cast<double>(candidate.areaSmm);
+            solidity = std::max(0.0, solidity * (1.0 - holeRatio));
+        }
+
+        if (isRemainingFabric) {
+            result.remainingFabricArea += netArea;
+
+            if (solidity == 1.0) {
+                result.effectiveRemainingFabricArea += netArea;
+            } else if (solidity > 0.0) {
+                result.effectiveRemainingFabricArea += static_cast<int64_t>(static_cast<long double>(netArea) * solidity);
+            }
+        } else if (netArea >= MIN_SCRAP_AREA) {
+            ++result.usableScrapCount;
+            result.usableScrapsArea += netArea;
+
+            if (solidity == 1.0) {
+                result.effectiveScrapsArea += netArea;
+            } else if (solidity > 0.0) {
+                result.effectiveScrapsArea += static_cast<int64_t>(static_cast<long double>(netArea) * solidity);
+            }
         }
     }
 
@@ -300,10 +401,7 @@ pattern::NestingStats evaluate(const Clipper2Lib::Paths64 &allPlacedItems, const
     result.remainingFabricLength = (fabric.getBoundingBox().right - maxRightPoint) / SCALE;
 
     //Calculate waste
-    result.totalFabricArea = std::abs(static_cast<int64_t>(Clipper2Lib::Area(fabricAsPaths))) / (static_cast<long>(SCALE * SCALE));
-
-    int64_t usedArea = std::abs(static_cast<int64_t>(Clipper2Lib::Area(allItemsCombined))) / (static_cast<long>(SCALE) * SCALE);
-
+    int64_t usedArea = std::abs(static_cast<int64_t>(Clipper2Lib::Area(allItemsCombined))) / FABRIC_AREA_SCALE;
     result.wasteArea = result.totalFabricArea - usedArea - result.remainingFabricArea - result.usableScrapsArea;
     
     if constexpr (config::DEBUG_MODE_DETAILED) {
@@ -329,10 +427,11 @@ pattern::NestingStats evaluate(const Clipper2Lib::Paths64 &allPlacedItems, const
     result.wastePercentage = wastePercentage;
 
     result.effectiveScrapsPercentage = static_cast<int>((result.effectiveScrapsArea * PCS_SCALE + (result.totalFabricArea / 2)) / result.totalFabricArea);
+    result.effectiveRemainingFabricPercentage = static_cast<int>((result.effectiveRemainingFabricArea * PCS_SCALE + (result.totalFabricArea / 2)) / result.totalFabricArea);
 
     if constexpr (config::DEBUG_MODE_DETAILED) {
-        SPDLOG_INFO(std::format("usedAreaPercentage {} remainingFabricPercentage {} usableScrapsPercentage {} effectiveScrapsPercentage {} wastePercentage {}", 
-            usedArea * 100 / result.totalFabricArea, result.remainingFabricPercentage, result.usableScrapsPercentage, result.effectiveScrapsPercentage, result.wastePercentage));
+        SPDLOG_INFO(std::format("usedAreaPercentage {} remainingFabricPercentage {} effectiveRemainingFabricPercentage {}, usableScrapsPercentage {} effectiveScrapsPercentage {} wastePercentage {}", 
+            usedArea * 100 / result.totalFabricArea, result.remainingFabricPercentage, result.effectiveRemainingFabricPercentage, result.usableScrapsPercentage, result.effectiveScrapsPercentage, result.wastePercentage));
     }
 
     return result;

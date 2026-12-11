@@ -21,12 +21,16 @@ struct NestingStats {
     int usableScrapCount;
     int64_t usableScrapsArea;
     int usableScrapsPercentage;
+
     int64_t effectiveScrapsArea;
     int effectiveScrapsPercentage;
 
     int64_t remainingFabricLength;
     int64_t remainingFabricArea;
     int remainingFabricPercentage;
+
+    int64_t effectiveRemainingFabricArea;
+    int effectiveRemainingFabricPercentage;
 
     int64_t wasteArea;
     int wastePercentage;

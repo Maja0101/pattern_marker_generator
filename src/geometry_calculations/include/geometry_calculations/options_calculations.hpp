@@ -8,11 +8,11 @@
 namespace pmg::geometry::calculations::utils {
 
 struct ScoringWeights {
-    double wFabric{0.5};
-    double wScrap{0.25};
+    double wFabric{0.55};
+    double wScrap{0.20};
     double wWaste{0.20};
     double wFrag{0.05};
-    double alphaFabric{0.6};
+    double alphaFabric{0.60};
 };
 
 } // namespace pmg::geometry::calculations::utils
