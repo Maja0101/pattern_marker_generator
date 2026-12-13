@@ -1,0 +1,42 @@
+name: C++ CI (Catch2 & Node-API)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-alpine
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Alpine C++20 & Node-API build dependencies
+        run: |
+          apk add --no-cache build-base cmake python3 git gcompat libstdc++
+          mv /usr/bin/g++ /usr/bin/g++-real
+          printf '#!/bin/sh\nexec /usr/bin/g++-real "$@" -std=c++20 -Wno-error=maybe-uninitialized -Wno-maybe-uninitialized\n' > /usr/bin/g++
+          chmod +x /usr/bin/g++
+
+      - name: Install JS dependencies (node-addon-api, cmake-js)
+        run: npm ci --ignore-scripts
+
+      - name: Configure & Build C++ Tests (Catch2)
+        run: |
+          cmake -B build-tests -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+          cmake --build build-tests -j
+
+      - name: Run Catch2 Unit Tests
+        run: ./build-tests/unit_tests --reporter automake
+
+      - name: Build Release Node-API Addon & Smoke Test
+        run: |
+          npm run build
+          node -e "const addon = require('./index.js'); console.log('Loaded addon exports:', Object.keys(addon));"
