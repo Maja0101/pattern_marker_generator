@@ -644,7 +644,7 @@ std::vector<pattern::PatternPiece> getPiecesToCheck4()
 
 std::vector<pattern::PatternPiece> getTestPieces()
 {
-    int sa = 15;
+    int sa = 10;
     int ca = 5;
 
     std::vector<geometry::Point64> shape34 = {

@@ -102,7 +102,7 @@ double calculateNestingScore(const pattern::NestingStats &stats, const utils::Sc
 {
     // Remaining fabric subscore
     double lengthRatioPcs = (stats.totalFabricLength > 0) ? (static_cast<double>(stats.remainingFabricLength) / static_cast<double>(stats.totalFabricLength)) * 100.0 : 0.0;
-    double fabricAreaRationPcs = (stats.remainingFabricArea > 0) ? (static_cast<double>(stats.remainingFabricArea) / static_cast<double>(stats.totalFabricArea)) * 100.0 : 0.0;
+    double fabricAreaRationPcs = (stats.effectiveRemainingFabricArea > 0) ? (static_cast<double>(stats.effectiveRemainingFabricArea) / static_cast<double>(stats.totalFabricArea)) * 100.0 : 0.0;
     double sFabric = (w.alphaFabric * fabricAreaRationPcs) + ((1.0 - w.alphaFabric) * lengthRatioPcs);
 
     // Scraps subscore
@@ -113,7 +113,7 @@ double calculateNestingScore(const pattern::NestingStats &stats, const utils::Sc
 
     // Fragmentation penalty
     double pFrag = 0.0;
-    if (stats.usableScrapCount > 1) {
+    if (stats.usableScrapCount > 0) {
         pFrag = (1.0 - (1.0 / std::log(stats.usableScrapCount + 1))) * 100.0;
     }
 

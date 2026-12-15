@@ -20,10 +20,10 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
 
     SECTION("Regular fabric") {
         std::vector<pmg::geometry::Point64> fabricPts = {
-            {    0,     0},
-            {20000,     0},
-            {20000, 20000},
-            {    0, 20000}
+            {      0,       0},
+            {2000000,       0},
+            {2000000, 2000000},
+            {      0, 2000000}
         };
         pmg::pattern::Fabric fabric(fabricPts);
         
@@ -68,22 +68,22 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
         SECTION("Multiple pieces to place") {
             SECTION("Rectangle shapes") {
                 std::vector<pmg::geometry::Point64> rectanglePts = {
-                    {   0,    0},  
-                    {4000,    0},  
-                    {4000, 2000}, 
-                    {   0, 2000}  
+                    {     0,      0},  
+                    {400000,      0},  
+                    {400000, 200000}, 
+                    {     0, 200000}  
                 };
                 std::vector<pmg::geometry::Point64> tallRectPts = {
-                    {   0,     0},  
-                    {2000,     0},  
-                    {2000, 18000}, 
-                    {   0, 18000}  
+                    {     0,       0},  
+                    {200000,       0},  
+                    {200000, 1800000}, 
+                    {     0, 1800000}  
                 };
                 std::vector<pmg::geometry::Point64> smallRectPts = {
-                    {   0,    0},  
-                    {2000,    0},  
-                    {2000, 1000}, 
-                    {   0, 1000}  
+                    {     0,      0},  
+                    {200000,      0},  
+                    {200000, 100000}, 
+                    {     0, 100000}  
                 };
 
                 pmg::pattern::PieceVariant variant1(1, 1, 0, false, 1, false, 0, 0, rectanglePts);
@@ -112,8 +112,8 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
                 
                 const std::vector<ExpectedItem> expected = {
                     {0, 0, true},
-                    {0, 2000, true},
-                    {2000, 2000, true}
+                    {0, 200000, true},
+                    {200000, 200000, true}
                 };
                 
                 REQUIRE(items.size() == 3);
@@ -125,14 +125,14 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
 
             SECTION("Irregular shapes") {
                 std::vector<pmg::geometry::Point64> firstTrainglePts = {
-                    {    0,    0},  
-                    {10000,    0},  
-                    {    0, 5000}
+                    {      0,      0},  
+                    {1000000,      0},  
+                    {      0, 500000}
                 };
                 std::vector<pmg::geometry::Point64> secondTrainglePts = {
-                    {10000,    0},  
-                    {10000, 5000},  
-                    {    0, 5000}
+                    {1000000,      0},  
+                    {1000000, 500000},  
+                    {      0, 500000}
                 };
 
                 pmg::pattern::PieceVariant variant1(1, 1, 0, false, 1, false, 0, 0, firstTrainglePts);
@@ -166,20 +166,20 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
 
             SECTION("Hole filling") {
                 std::vector<pmg::geometry::Point64> invVShape = {
-                    {    0,    0},  
-                    { 4000,    0},  
-                    { 4000, 6000},
-                    {    0, 6000},
-                    {    0, 4000},
-                    { 2000, 4000},
-                    { 2000, 2000},
-                    {    0, 2000}
+                    {      0,      0},  
+                    { 400000,      0},  
+                    { 400000, 600000},
+                    {      0, 600000},
+                    {      0, 400000},
+                    { 200000, 400000},
+                    { 200000, 200000},
+                    {      0, 200000}
                 };
                 std::vector<pmg::geometry::Point64> rectShape = {
-                    {   0,    0},  
-                    {2000,    0},  
-                    {2000, 1000}, 
-                    {   0, 1000}  
+                    {     0,      0},  
+                    {200000,      0},  
+                    {200000, 100000}, 
+                    {     0, 100000}  
                 };
 
                 pmg::pattern::PieceVariant variant1(1, 1, 0, false, 1, false, 0, 0, invVShape);
@@ -206,7 +206,7 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
                 
                 const std::vector<ExpectedItem> expected = {
                     {0, 0, true},
-                    {0, 2000, true}
+                    {0, 200000, true}
                 };
                 
                 REQUIRE(items.size() == 2);
@@ -219,16 +219,16 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
 
         SECTION("Impossible to find placement") {
             std::vector<pmg::geometry::Point64> squarePts = {
-                {   0,      0},  
-                { 9000,     0},  
-                { 9000,  9000}, 
-                {    0,  9000}  
+                {      0,       0},  
+                { 900000,       0},  
+                { 900000,  900000}, 
+                {      0,  900000}  
             };
             std::vector<pmg::geometry::Point64> rectanglePts = {
-                {   0,      0},  
-                {15000,     0},  
-                {15000,  9000}, 
-                {    0,  9000}  
+                {      0,       0},  
+                {1500000,       0},  
+                {1500000,  900000}, 
+                {      0,  900000}  
             };
 
             pmg::pattern::PieceVariant variantSquare(1, 1, 0, false, 1, false, 0, 0, squarePts);
@@ -257,8 +257,8 @@ TEST_CASE("Nesting pieces with Bottom Left", "[BottomLeft]") {
 
             const std::vector<ExpectedItem> expected = {
                 {0, 0, true},
-                {0, 9000, true},
-                {9000, 0, true},
+                {0, 900000, true},
+                {900000, 0, true},
                 {0, 0, false}
             };
 
