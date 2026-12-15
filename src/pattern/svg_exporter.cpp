@@ -34,6 +34,28 @@ const std::array<PieceColors, 8> PALETTE{{
     {"#F0D3B8", "#833B29"},
     {"#FF9797", "#8F0D0D"},
 }};
+const std::array<PieceColors, 20> PALETTE_20{{
+    {"#d8d0c0", "#585040"},   
+    {"#B6D482", "#1F611A"},
+    {"#f5d3ee", "#a04080"},
+    {"#d9ecb8", "#2d5e28"},
+    {"#aaa1cc", "#352080"},
+    {"#d0e880", "#4a6018"},
+    {"#F0D3B8", "#833B29"},
+    {"#e4b79d", "#714932"},
+    {"#f3dd7d", "#453907"},
+    {"#ffbbbb", "#8F0D0D"},
+    {"#f5e0c8", "#6b4525"},
+    {"#f5cd93", "#8b5515"},
+    {"#f3bba3", "#883820"},
+    {"#a0d7d1", "#1a5c58"},
+    {"#edb1db", "#9E3873"},
+    {"#e0d8fa", "#6b38b8"},
+    {"#c8d8e0", "#385868"},
+    {"#C7BAF8", "#5E2BAC"},
+    {"#d4e6f9", "#2a4a6b"},
+    {"#a7cef2", "#203447"},
+}};
 
 std::map<int64_t, PieceColors> makeColors(const std::vector<pattern::NestedItem>& items)
 {
@@ -44,11 +66,11 @@ std::map<int64_t, PieceColors> makeColors(const std::vector<pattern::NestedItem>
 
     size_t index = 0;
     for (auto& [id, color] : colors) {
-        if (index < PALETTE.size()) {
-            color = PALETTE[index];
+        if (index < PALETTE_20.size()) {
+            color = PALETTE_20[index];
         } else {
-            const double hue = 360.0 * static_cast<double>(index - PALETTE.size()) /
-                               static_cast<double>(colors.size() - PALETTE.size());
+            const double hue = 360.0 * static_cast<double>(index - PALETTE_20.size()) /
+                               static_cast<double>(colors.size() - PALETTE_20.size());
             color = {
                 std::format("hsl({:.12f}, 48%, 77%)", hue),
                 std::format("hsl({:.12f}, 48%, 29%)", hue)
