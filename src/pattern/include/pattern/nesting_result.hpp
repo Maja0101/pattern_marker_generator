@@ -15,33 +15,33 @@ struct ItemPlacement {
 };
 
 struct NestingStats {
-    int64_t totalFabricArea;
-    int64_t totalFabricLength;
+    int64_t totalFabricArea{0};
+    int64_t totalFabricLength{0};
 
-    int usableScrapCount;
-    int64_t usableScrapsArea;
-    int usableScrapsPercentage;
+    int usableScrapCount{0};
+    int64_t usableScrapsArea{0};
+    int usableScrapsPercentage{0};
 
-    int64_t effectiveScrapsArea;
-    int effectiveScrapsPercentage;
+    int64_t effectiveScrapsArea{0};
+    int effectiveScrapsPercentage{0};
 
-    int64_t remainingFabricLength;
-    int64_t remainingFabricArea;
-    int remainingFabricPercentage;
+    int64_t remainingFabricLength{0};
+    int64_t remainingFabricArea{0};
+    int remainingFabricPercentage{0};
 
-    int64_t effectiveRemainingFabricArea;
-    int effectiveRemainingFabricPercentage;
+    int64_t effectiveRemainingFabricArea{0};
+    int effectiveRemainingFabricPercentage{0};
 
-    int64_t wasteArea;
-    int wastePercentage;
+    int64_t wasteArea{0};
+    int wastePercentage{0};
 };
 
 struct NestingResult {
-    bool wasSuccessful;
-    int64_t minLength;
-    int executionTime;
-    NestingStats stats;
-    std::vector<ItemPlacement> positions;
+    bool wasSuccessful{false};
+    int64_t minLength{0};
+    int executionTime{0};
+    NestingStats stats{};
+    std::vector<ItemPlacement> positions{};
 };
 
 struct NestingScore {

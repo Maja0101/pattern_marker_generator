@@ -227,7 +227,7 @@ pattern::NestingResult BottomLeft::performNesting(std::vector<pattern::NestedIte
         }
     }
 
-    pattern::NestingResult result;
+    pattern::NestingResult result{};
 
     int64_t minLen = 0;
 
@@ -244,7 +244,7 @@ pattern::NestingResult BottomLeft::performNesting(std::vector<pattern::NestedIte
                 SPDLOG_INFO("Could not find position");
             }
 
-            return { .wasSuccessful = false };
+            return result;
         }
 
         minLen = std::max(item.getItemBoundingBoxAtPosition().right, minLen);
